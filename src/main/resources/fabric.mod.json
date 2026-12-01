@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "bta_zipline",
+  "version": "${version}",
+  "name": "BTA Zipline",
+  "description": "Adds 6-directional Zipline Anchors, braided cables, and a handlebar Pulley for smooth momentum-based zipline travel in Better Than Adventure!",
+  "authors": [
+    "Redzi_"
+  ],
+  "contact": {
+    "homepage": "https://modrinth.com/mod/bta-zipline",
+    "sources": "https://github.com/PerepeliakDanylo/bta-zipline",
+    "issues": "https://github.com/PerepeliakDanylo/bta-zipline/issues"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.bta.zipline.ZiplineMod"
+    ],
+    "client": [
+      "com.bta.zipline.ZiplineClient"
+    ],
+    "beforeClientStart": [
+      "com.bta.zipline.ZiplineClient"
+    ],
+    "afterClientStart": [
+      "com.bta.zipline.ZiplineClient"
+    ],
+    "beforeGameStart": [
+      "com.bta.zipline.ZiplineMod"
+    ],
+    "afterGameStart": [
+      "com.bta.zipline.ZiplineMod"
+    ],
+    "recipesReady": [
+      "com.bta.zipline.ZiplineRecipes"
+    ],
+    "initModels": [
+      "com.bta.zipline.ZiplineModels"
+    ],
+    "modmenu": [
+      "com.bta.zipline.client.ZiplineModMenu"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${fabricloader}",
+    "halplibe": ">=${halplibe}",
+    "minecraft": "*",
+    "java": ">=${java}"
+  },
+  "suggests": {
+    "modmenu": ">=${modmenu}"
+  }
+}

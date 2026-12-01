@@ -1,0 +1,68 @@
+tile.bta_zipline.zipline.anchor.name=Zipline Anchor
+tile.bta_zipline.zipline.anchor.desc=6-directional pylon for zipline cables. Attaches to walls, trees, ceilings, or floors (hold Sneak when placing for upright post).
+
+item.bta_zipline.zipline.cable.name=Zipline Cable
+item.bta_zipline.zipline.cable.desc=Right-click two Zipline Anchors to stretch a cable between them (up to 96 blocks). Sneak + right-click to cancel.
+
+item.bta_zipline.zipline.pulley.name=Zipline Pulley
+item.bta_zipline.zipline.pulley.desc=Hold and right-click an anchor or cable to glide, or Sneak + right-click an anchor to park a cargo pulley.
+
+item.bta_zipline.zipline.wrench.name=Cable Tensioner
+item.bta_zipline.zipline.wrench.desc=Right-click a Zipline Anchor (or cable side) to tighten cables, or Sneak + right-click to loosen.
+
+container.bta_zipline.cargo_chest.name=Cargo Zipline Chest
+
+subtitles.bta_zipline.attach=Zipline pulley latches
+subtitles.bta_zipline.detach=Zipline pulley releases
+subtitles.bta_zipline.link=Zipline cable fastened
+subtitles.bta_zipline.ride=Zipline pulley whirrs
+subtitles.bta_zipline.wrench=Cable tensioner clicks
+
+message.bta_zipline.start_anchor=First anchor selected (%d, %d, %d). Right-click another Zipline Anchor to connect.
+message.bta_zipline.linked=Zipline cable connected (%d blocks).
+message.bta_zipline.link_cancelled=Zipline cable linking cancelled.
+message.bta_zipline.missing_start=Start anchor no longer exists.
+message.bta_zipline.too_close=Anchors are too close (minimum 2 blocks).
+message.bta_zipline.too_far=Anchors are too far apart (%d blocks; max %d).
+message.bta_zipline.already_linked=These two anchors are already connected.
+message.bta_zipline.max_links=This anchor has reached the maximum number of cables.
+message.bta_zipline.unlinked=Zipline cable removed.
+message.bta_zipline.no_links=This anchor has no connected cables yet.
+message.bta_zipline.need_pulley=Hold a Zipline Pulley in your hand to ride.
+
+message.bta_zipline.tension.0=Slack
+message.bta_zipline.tension.1=Normal
+message.bta_zipline.tension.2=Taut
+message.bta_zipline.tension.3=High-Tension
+message.bta_zipline.tension_set=Cable tension set to: %s
+message.bta_zipline.tension_all_set=Adjusted %d cables to: %s
+message.bta_zipline.tension_max=Cable is already at maximum tension.
+message.bta_zipline.tension_min=Cable is already at minimum tension.
+
+message.bta_zipline.cargo_placed=Cargo pulley parked (%d/%d). Right-click with a chest or any item to load.
+message.bta_zipline.cargo_full=This cable end already has the maximum parked cargo pulleys.
+message.bta_zipline.cargo_chest_attached=Mini-chest mounted! Right-click to open, or Sneak + double right-click to send.
+message.bta_zipline.cargo_item_attached=Cargo item mounted! Sneak + double right-click to send, or right-click to retrieve.
+message.bta_zipline.cargo_arm=Sneak + right-click once more to dispatch cargo!
+message.bta_zipline.cargo_launched=Cargo pulley dispatched!
+
+options.bta_zipline.title=BTA Zipline
+options.bta_zipline.category.general=Audio & Interface
+options.bta_zipline.category.gameplay=Gameplay & Balance
+options.bta_zipline.category.physics=Physics & Cables
+options.bta_zipline.soundEnabled=Zipline Sounds
+options.bta_zipline.soundVolume=Sound Volume
+options.bta_zipline.chatMessages=Chat Notifications
+options.bta_zipline.particlesEnabled=Friction Particles
+options.bta_zipline.allowHandSlide=Bare-Hand Sliding
+options.bta_zipline.handSlideDamage=Bare-Hand Rope Burn
+options.bta_zipline.impactDamage=Obstacle Impact Damage
+options.bta_zipline.pulleyDurability=Pulley Durability Wear
+options.bta_zipline.maxParkedCargo=Max Parked Cargo Slots
+options.bta_zipline.realisticPhysics=Momentum Physics
+options.bta_zipline.fourSideAnchors=4-Side Anchor Slots
+options.bta_zipline.maxLinksPerAnchor=Max Cables (Hub Mode)
+options.bta_zipline.maxSpeed=Max Zipline Speed
+options.bta_zipline.cableSag=Cable Sag
+options.bta_zipline.maxCableLength=Max Cable Length
+options.bta_zipline.blocks=%d blocks

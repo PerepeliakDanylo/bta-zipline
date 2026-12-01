@@ -1,0 +1,68 @@
+tile.bta_zipline.zipline.anchor.name=Якір зіплайна
+tile.bta_zipline.zipline.anchor.desc=Різнонапрямна опора для тросів зіплайна. Кріпиться до стін, дерев, стелі чи підлоги (Shift при встановленні — вертикальний стовп).
+
+item.bta_zipline.zipline.cable.name=Трос зіплайна
+item.bta_zipline.zipline.cable.desc=ПКМ по двох якорях зіплайна, щоб натягнути трос (до 96 блоків). Shift + ПКМ, щоб скасувати.
+
+item.bta_zipline.zipline.pulley.name=Ролик зіплайна
+item.bta_zipline.zipline.pulley.desc=ПКМ для поїздки або Shift + ПКМ по якорю, щоб прикріпити вантажний ролик на трос.
+
+item.bta_zipline.zipline.wrench.name=Ключ натягу троса
+item.bta_zipline.zipline.wrench.desc=ПКМ по якорю (чи боці троса), щоб сильніше натягнути трос, або Shift + ПКМ, щоб послабити.
+
+container.bta_zipline.cargo_chest.name=Вантажна скриня зіплайна
+
+subtitles.bta_zipline.attach=Ролик зіплайна зачепився
+subtitles.bta_zipline.detach=Ролик зіплайна відчепився
+subtitles.bta_zipline.link=Трос зіплайна натягнуто
+subtitles.bta_zipline.ride=Ролик зіплайна котиться по тросу
+subtitles.bta_zipline.wrench=Ключ натягу клацає
+
+message.bta_zipline.start_anchor=Обрано перший якір (%d, %d, %d). Натисніть ПКМ по іншому якорю, щоб з'єднати.
+message.bta_zipline.linked=Трос зіплайна натягнуто (%d блоків).
+message.bta_zipline.link_cancelled=Натягування троса скасовано.
+message.bta_zipline.missing_start=Початковий якір більше не існує.
+message.bta_zipline.too_close=Якорі занадто близько (мінімум 2 блоки).
+message.bta_zipline.too_far=Якорі занадто далеко (%d блоків; максимум %d).
+message.bta_zipline.already_linked=Ці два якорі вже з'єднані.
+message.bta_zipline.max_links=На цьому якорі вже максимальна кількість тросів.
+message.bta_zipline.unlinked=Трос зіплайна знято.
+message.bta_zipline.no_links=До цього якоря ще не приєднано жодного троса.
+message.bta_zipline.need_pulley=Тримайте Ролик зіплайна в руці, щоб поїхати.
+
+message.bta_zipline.tension.0=Провислий
+message.bta_zipline.tension.1=Звичайний
+message.bta_zipline.tension.2=Натягнутий
+message.bta_zipline.tension.3=Тугий
+message.bta_zipline.tension_set=Натяг троса змінено: %s
+message.bta_zipline.tension_all_set=Натяг %d тросів змінено: %s
+message.bta_zipline.tension_max=Трос уже натягнуто на максимум.
+message.bta_zipline.tension_min=Трос уже максимально послаблений.
+
+message.bta_zipline.cargo_placed=Вантажний ролик закріплено (%d/%d). ПКМ скринею або будь-яким предметом, щоб навантажити.
+message.bta_zipline.cargo_full=На цьому кінці троса вже максимум припаркованих роликів.
+message.bta_zipline.cargo_chest_attached=Міні-скриню закріплено! ПКМ — відкрити, або Shift + подвійний ПКМ — відправити.
+message.bta_zipline.cargo_item_attached=Вантаж закріплено! Shift + подвійний ПКМ — відправити, або ПКМ — забрати.
+message.bta_zipline.cargo_arm=Натисніть Shift + ПКМ ще раз, щоб відправити вантаж!
+message.bta_zipline.cargo_launched=Вантажний ролик відправлено!
+
+options.bta_zipline.title=BTA Zipline
+options.bta_zipline.category.general=Звук та інтерфейс
+options.bta_zipline.category.gameplay=Геймплей і баланс
+options.bta_zipline.category.physics=Фізика та троси
+options.bta_zipline.soundEnabled=Звуки зіплайна
+options.bta_zipline.soundVolume=Гучність звуків
+options.bta_zipline.chatMessages=Повідомлення в чаті
+options.bta_zipline.particlesEnabled=Частинки тертя
+options.bta_zipline.allowHandSlide=Спуск голими руками
+options.bta_zipline.handSlideDamage=Опік рук без ролика
+options.bta_zipline.impactDamage=Урон при врізанні в блоки
+options.bta_zipline.pulleyDurability=Зношування ролика
+options.bta_zipline.maxParkedCargo=Макс. вантажних роликів на тросі
+options.bta_zipline.realisticPhysics=Реалістична інерція схилу
+options.bta_zipline.fourSideAnchors=4 сторони кріплення на якорі
+options.bta_zipline.maxLinksPerAnchor=Макс. тросів (режим центру)
+options.bta_zipline.maxSpeed=Макс. швидкість
+options.bta_zipline.cableSag=Провисання троса
+options.bta_zipline.maxCableLength=Макс. довжина троса
+options.bta_zipline.blocks=%d блоків

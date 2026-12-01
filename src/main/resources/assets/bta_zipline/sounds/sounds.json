@@ -1,0 +1,32 @@
+{
+  "zipline.attach": {
+    "subtitle": "subtitles.bta_zipline.attach",
+    "sounds": [
+      "zipline_attach.ogg"
+    ]
+  },
+  "zipline.detach": {
+    "subtitle": "subtitles.bta_zipline.detach",
+    "sounds": [
+      "zipline_detach.ogg"
+    ]
+  },
+  "zipline.link": {
+    "subtitle": "subtitles.bta_zipline.link",
+    "sounds": [
+      "zipline_link.ogg"
+    ]
+  },
+  "zipline.ride": {
+    "subtitle": "subtitles.bta_zipline.ride",
+    "sounds": [
+      "zipline_ride.ogg"
+    ]
+  },
+  "zipline.wrench": {
+    "subtitle": "subtitles.bta_zipline.wrench",
+    "sounds": [
+      "zipline_wrench.ogg"
+    ]
+  }
+}
