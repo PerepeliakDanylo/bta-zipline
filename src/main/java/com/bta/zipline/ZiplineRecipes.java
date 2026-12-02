@@ -41,5 +41,13 @@ public class ZiplineRecipes implements RecipeEntrypoint {
             .addInput('I', Items.INGOT_IRON)
             .addInput('S', Items.STICK)
             .create("zipline_wrench", new ItemStack(ZiplineMod.ZIPLINE_WRENCH, 1));
+
+        // Reinforced Zipline Pulley (x1): Steel + Gold + any Zipline Pulley (zero wear + speed boost)
+        RecipeBuilder.Shaped(ZiplineMod.MOD_ID)
+            .setShape(" S ", "GPG", " S ")
+            .addInput('S', Items.INGOT_STEEL)
+            .addInput('G', Items.INGOT_GOLD)
+            .addInput('P', new ItemStack(ZiplineMod.ZIPLINE_PULLEY, 1, -1))
+            .create("zipline_pulley_reinforced", new ItemStack(ZiplineMod.ZIPLINE_PULLEY_REINFORCED, 1));
     }
 }

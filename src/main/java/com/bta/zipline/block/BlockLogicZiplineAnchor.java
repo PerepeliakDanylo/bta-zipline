@@ -110,6 +110,7 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
         TileEntityZiplineAnchor anchor = (TileEntityZiplineAnchor) te;
 
         boolean holdingPulley = ZiplineRideHelper.isHoldingPulley(player);
+        boolean reinforcedPulley = ZiplineRideHelper.isHoldingReinforcedPulley(player);
 
         if (player.isSneaking()) {
             if (holdingPulley) {
@@ -124,11 +125,13 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
                 }
                 int slotA = anchor.getEffectiveSlot(target);
                 int slotB = anchor.getPartnerSlot(target.x, target.y, target.z, x, y, z);
+                int dmg = (!reinforcedPulley && held != null) ? held.getMetadata() : 0;
                 boolean placed = EntityZiplineCargo.parkNewPulley(
                     world, player,
                     x, y, z,
                     target.x, target.y, target.z,
-                    slotA, slotB, target.tension
+                    slotA, slotB, target.tension,
+                    reinforcedPulley, dmg
                 );
                 if (placed && player.gamemode.consumeBlocks() && held != null) {
                     held.consumeItem(player);
@@ -184,12 +187,12 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
             x, y, z,
             target.x, target.y, target.z,
             slotA, slotB, target.tension,
-            0.02, holdingPulley
+            0.02, holdingPulley, reinforcedPulley, false, 0
         );
     }
 
-    private static AnchorLink selectTargetLink(World world, TileEntityZiplineAnchor anchor,
-                                                int x, int y, int z, Side side, Vec3 look) {
+    public static AnchorLink selectTargetLink(World world, TileEntityZiplineAnchor anchor,
+                                              int x, int y, int z, Side side, Vec3 look) {
         if (anchor.usesFourSideSlots()) {
             int meta = ZiplineMath.getAnchorMeta(world, x, y, z);
             int clickedSlot = ZiplineMath.sideToSlot(meta, side);

@@ -1,6 +1,7 @@
 package com.bta.zipline;
 
 import com.bta.zipline.entity.EntityZiplineTrolley;
+import com.bta.zipline.item.ItemZiplinePulley;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.ItemStack;
 import net.minecraft.core.sound.SoundCategory;
@@ -15,7 +16,16 @@ public final class ZiplineRideHelper {
             return false;
         }
         ItemStack held = player.getHeldItem();
-        return held != null && held.getItem() == ZiplineMod.ZIPLINE_PULLEY;
+        return held != null && held.getItem() instanceof ItemZiplinePulley;
+    }
+
+    public static boolean isHoldingReinforcedPulley(Player player) {
+        if (player == null) {
+            return false;
+        }
+        ItemStack held = player.getHeldItem();
+        return held != null && held.getItem() instanceof ItemZiplinePulley
+            && ((ItemZiplinePulley) held.getItem()).isReinforced();
     }
 
     public static boolean startRide(World world, Player player,
@@ -23,6 +33,24 @@ public final class ZiplineRideHelper {
                                     int endBX, int endBY, int endBZ,
                                     int slotA, int slotB, int tension,
                                     double initialProgress, boolean usingPulley) {
+        return startRide(
+            world, player,
+            startBX, startBY, startBZ,
+            endBX, endBY, endBZ,
+            slotA, slotB, tension,
+            initialProgress, usingPulley,
+            usingPulley && isHoldingReinforcedPulley(player),
+            false, 0
+        );
+    }
+
+    public static boolean startRide(World world, Player player,
+                                    int startBX, int startBY, int startBZ,
+                                    int endBX, int endBY, int endBZ,
+                                    int slotA, int slotB, int tension,
+                                    double initialProgress, boolean usingPulley,
+                                    boolean reinforced, boolean fromParkedCargo,
+                                    int parkedPulleyDamage) {
         if (world == null || player == null) {
             return false;
         }
@@ -33,7 +61,9 @@ public final class ZiplineRideHelper {
             return true;
         }
 
-        double initSpeed = usingPulley ? ZiplineConfig.minSpeed : (ZiplineConfig.minSpeed * 0.65);
+        double initSpeed = usingPulley
+            ? (ZiplineConfig.minSpeed * (reinforced ? 1.12 : 1.0))
+            : (ZiplineConfig.minSpeed * 0.65);
         EntityZiplineTrolley trolley = new EntityZiplineTrolley(
             world,
             startBX, startBY, startBZ,
@@ -41,7 +71,10 @@ public final class ZiplineRideHelper {
             slotA, slotB, tension,
             initialProgress,
             initSpeed,
-            usingPulley
+            usingPulley,
+            reinforced,
+            fromParkedCargo,
+            parkedPulleyDamage
         );
         world.entityJoinedWorld(trolley);
         player.startRiding(trolley);
@@ -56,7 +89,7 @@ public final class ZiplineRideHelper {
             world.playSoundEffect(
                 null, SoundCategory.ENTITY_SOUNDS,
                 trolley.x, trolley.y, trolley.z,
-                "bta_zipline:zipline.attach", vol, usingPulley ? 1.0f : 0.85f
+                "bta_zipline:zipline.attach", vol, usingPulley ? (reinforced ? 1.12f : 1.0f) : 0.85f
             );
         }
         return true;

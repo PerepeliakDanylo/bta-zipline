@@ -28,6 +28,7 @@ public class ZiplineMod implements ModInitializer, GameStartEntrypoint {
     public static Item ZIPLINE_CABLE;
     public static Item ZIPLINE_PULLEY;
     public static Item ZIPLINE_WRENCH;
+    public static Item ZIPLINE_PULLEY_REINFORCED;
 
     @Override
     public void onInitialize() {
@@ -52,10 +53,13 @@ public class ZiplineMod implements ModInitializer, GameStartEntrypoint {
             .build(new ItemZiplineCable("zipline.cable", MOD_ID + ":item/zipline_cable", ZiplineConfig.nextItemId()));
 
         ZIPLINE_PULLEY = new ItemBuilder(MOD_ID)
-            .build(new ItemZiplinePulley("zipline.pulley", MOD_ID + ":item/zipline_pulley", ZiplineConfig.nextItemId()));
+            .build(new ItemZiplinePulley("zipline.pulley", MOD_ID + ":item/zipline_pulley", ZiplineConfig.nextItemId(), false));
 
         ZIPLINE_WRENCH = new ItemBuilder(MOD_ID)
             .build(new ItemZiplineWrench("zipline.wrench", MOD_ID + ":item/zipline_wrench", ZiplineConfig.nextItemId()));
+
+        ZIPLINE_PULLEY_REINFORCED = new ItemBuilder(MOD_ID)
+            .build(new ItemZiplinePulley("zipline.pulley_reinforced", MOD_ID + ":item/zipline_pulley_reinforced", ZiplineConfig.nextItemId(), true));
 
         EntityHelper.createTileEntity(
             TileEntityZiplineAnchor.class,

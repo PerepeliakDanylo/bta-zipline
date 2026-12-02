@@ -1,23 +1,83 @@
 package com.bta.zipline.item;
 
+import com.bta.zipline.ZiplineChat;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
+import com.bta.zipline.ZiplineMod;
 import com.bta.zipline.ZiplineRideHelper;
+import com.bta.zipline.block.BlockLogicZiplineAnchor;
 import com.bta.zipline.block.TileEntityZiplineAnchor;
 import com.bta.zipline.block.TileEntityZiplineAnchor.AnchorLink;
+import com.bta.zipline.entity.EntityZiplineCargo;
 import com.bta.zipline.entity.EntityZiplineTrolley;
 import net.minecraft.core.block.entity.TileEntity;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.Item;
 import net.minecraft.core.item.ItemStack;
+import net.minecraft.core.util.helper.Side;
 import net.minecraft.core.util.phys.Vec3;
 import net.minecraft.core.world.World;
 
 public class ItemZiplinePulley extends Item {
+    private final boolean reinforced;
+
     public ItemZiplinePulley(String name, String namespaceId, int id) {
+        this(name, namespaceId, id, false);
+    }
+
+    public ItemZiplinePulley(String name, String namespaceId, int id, boolean reinforced) {
         super(name, namespaceId, id);
+        this.reinforced = reinforced;
         setMaxStackSize(1);
-        setMaxDamage(256);
+        setMaxDamage(reinforced ? 0 : 256);
+    }
+
+    public boolean isReinforced() {
+        return this.reinforced;
+    }
+
+    @Override
+    public boolean onUseItemOnBlock(ItemStack stack, Player player, World world,
+                                    int x, int y, int z, Side side,
+                                    double hitX, double hitY) {
+        if (player == null || world.getBlockId(x, y, z) != ZiplineMod.ZIPLINE_ANCHOR.id()) {
+            return false;
+        }
+        if (!player.isSneaking()) {
+            return false;
+        }
+        if (world.isClientSide) {
+            return true;
+        }
+
+        TileEntity te = world.getTileEntity(x, y, z);
+        if (!(te instanceof TileEntityZiplineAnchor)) {
+            return false;
+        }
+        TileEntityZiplineAnchor anchor = (TileEntityZiplineAnchor) te;
+        if (!anchor.hasAnyLinks()) {
+            ZiplineChat.sendTranslated(player, "message.bta_zipline.no_links");
+            return true;
+        }
+
+        AnchorLink target = BlockLogicZiplineAnchor.selectTargetLink(world, anchor, x, y, z, side, player.getLookAngle());
+        if (target == null) {
+            return false;
+        }
+        int slotA = anchor.getEffectiveSlot(target);
+        int slotB = anchor.getPartnerSlot(target.x, target.y, target.z, x, y, z);
+        int damage = (!this.reinforced && stack != null) ? stack.getMetadata() : 0;
+        boolean placed = EntityZiplineCargo.parkNewPulley(
+            world, player,
+            x, y, z,
+            target.x, target.y, target.z,
+            slotA, slotB, target.tension,
+            this.reinforced, damage
+        );
+        if (placed && player.gamemode.consumeBlocks() && stack != null) {
+            stack.consumeItem(player);
+        }
+        return true;
     }
 
     @Override
@@ -107,9 +167,9 @@ public class ItemZiplinePulley extends Item {
             double[] tangent = ZiplineMath.getTangent(a[0], a[1], a[2], b[0], b[1], b[2], bestTension, bestT);
             double dot = tangent[0] * look.x + tangent[1] * look.y + tangent[2] * look.z;
             if (dot < 0.0) {
-                ZiplineRideHelper.startRide(world, player, bestBX, bestBY, bestBZ, bestAX, bestAY, bestAZ, bestSlotB, bestSlotA, bestTension, 1.0 - bestT, true);
+                ZiplineRideHelper.startRide(world, player, bestBX, bestBY, bestBZ, bestAX, bestAY, bestAZ, bestSlotB, bestSlotA, bestTension, 1.0 - bestT, true, this.reinforced, false, 0);
             } else {
-                ZiplineRideHelper.startRide(world, player, bestAX, bestAY, bestAZ, bestBX, bestBY, bestBZ, bestSlotA, bestSlotB, bestTension, bestT, true);
+                ZiplineRideHelper.startRide(world, player, bestAX, bestAY, bestAZ, bestBX, bestBY, bestBZ, bestSlotA, bestSlotB, bestTension, bestT, true, this.reinforced, false, 0);
             }
         }
         return stack;

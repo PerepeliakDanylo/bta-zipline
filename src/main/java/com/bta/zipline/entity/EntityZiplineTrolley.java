@@ -4,14 +4,17 @@ import com.bta.zipline.ZiplineClientInput;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.block.TileEntityZiplineAnchor;
 import com.mojang.nbt.tags.CompoundTag;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.block.entity.TileEntity;
 import net.minecraft.core.entity.Entity;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.ItemStack;
 import net.minecraft.core.sound.SoundCategory;
 import net.minecraft.core.util.helper.DamageType;
+import net.minecraft.core.util.phys.Vec3;
 import net.minecraft.core.world.World;
 
 public class EntityZiplineTrolley extends Entity {
@@ -39,10 +42,16 @@ public class EntityZiplineTrolley extends Entity {
     private double speed;
     private double totalLength;
     private boolean usingPulley = true;
+    private boolean reinforced = false;
+    private boolean fromParkedCargo = false;
+    private int parkedPulleyDamage = 0;
+    private boolean stopped = false;
 
     private int warmUpTicks;
     private int soundCooldown;
     private int handBurnTicks;
+    private int reverseCooldown;
+    private float prevForwardInput;
     private double durabilityAccum;
 
     public EntityZiplineTrolley(World world) {
@@ -59,6 +68,16 @@ public class EntityZiplineTrolley extends Entity {
                                 int slotA, int slotB, int tension,
                                 double initialProgress, double initialSpeed,
                                 boolean usingPulley) {
+        this(world, startBX, startBY, startBZ, endBX, endBY, endBZ, slotA, slotB, tension, initialProgress, initialSpeed, usingPulley, false, false, 0);
+    }
+
+    public EntityZiplineTrolley(World world,
+                                int startBX, int startBY, int startBZ,
+                                int endBX, int endBY, int endBZ,
+                                int slotA, int slotB, int tension,
+                                double initialProgress, double initialSpeed,
+                                boolean usingPulley, boolean reinforced,
+                                boolean fromParkedCargo, int parkedPulleyDamage) {
         this(world);
         this.startBX = startBX;
         this.startBY = startBY;
@@ -72,6 +91,9 @@ public class EntityZiplineTrolley extends Entity {
         this.progress = Math.max(0.01, Math.min(0.95, initialProgress));
         this.speed = initialSpeed;
         this.usingPulley = usingPulley;
+        this.reinforced = usingPulley && reinforced;
+        this.fromParkedCargo = usingPulley && fromParkedCargo;
+        this.parkedPulleyDamage = this.reinforced ? 0 : Math.max(0, parkedPulleyDamage);
         recomputeLength();
 
         double[] pos = getCablePoint(this.progress);
@@ -90,6 +112,14 @@ public class EntityZiplineTrolley extends Entity {
 
     public boolean isUsingPulley() {
         return this.usingPulley;
+    }
+
+    public boolean isReinforced() {
+        return this.reinforced;
+    }
+
+    public boolean isStopped() {
+        return this.stopped;
     }
 
     private void recomputeLength() {
@@ -135,7 +165,9 @@ public class EntityZiplineTrolley extends Entity {
         int flags = (this.usingPulley ? 1 : 0)
             | (((this.slotA + 1) & 0x7) << 1)
             | (((this.slotB + 1) & 0x7) << 4)
-            | ((this.tension & 0x3) << 7);
+            | ((this.tension & 0x3) << 7)
+            | ((this.reinforced ? 1 : 0) << 9)
+            | ((this.stopped ? 1 : 0) << 10);
         this.entityData.set(DATA_FLAGS, flags);
     }
 
@@ -147,12 +179,14 @@ public class EntityZiplineTrolley extends Entity {
         this.endBY = this.entityData.getInt(DATA_END_Y);
         this.endBZ = this.entityData.getInt(DATA_END_Z);
         this.progress = Math.max(0.0, Math.min(1.0, this.entityData.getInt(DATA_PROGRESS) / 100000.0));
-        this.speed = Math.max(0.05, this.entityData.getInt(DATA_SPEED) / 10000.0);
+        this.speed = Math.max(0.0, this.entityData.getInt(DATA_SPEED) / 10000.0);
         int flags = this.entityData.getInt(DATA_FLAGS);
         this.usingPulley = (flags & 1) != 0;
         this.slotA = ((flags >> 1) & 0x7) - 1;
         this.slotB = ((flags >> 4) & 0x7) - 1;
         this.tension = ZiplineMath.clampTension((flags >> 7) & 0x3);
+        this.reinforced = ((flags >> 9) & 0x1) != 0;
+        this.stopped = ((flags >> 10) & 0x1) != 0;
     }
 
     @Override
@@ -207,6 +241,47 @@ public class EntityZiplineTrolley extends Entity {
         this.passenger.fallDistance = 0.0f;
     }
 
+    private static boolean canStopAtSlope(double tangentY) {
+        int mode = ZiplineConfig.stopMode;
+        if (mode >= 2) {
+            return true;
+        }
+        if (mode == 1) {
+            return Math.abs(tangentY) <= 0.30;
+        }
+        return false;
+    }
+
+    private void reverseDirection(double startSpeed) {
+        int tmpX = this.startBX, tmpY = this.startBY, tmpZ = this.startBZ, tmpSlot = this.slotA;
+        this.startBX = this.endBX;
+        this.startBY = this.endBY;
+        this.startBZ = this.endBZ;
+        this.slotA = this.slotB;
+        this.endBX = tmpX;
+        this.endBY = tmpY;
+        this.endBZ = tmpZ;
+        this.slotB = tmpSlot;
+
+        this.progress = Math.max(0.02, Math.min(0.98, 1.0 - this.progress));
+        this.stopped = false;
+        this.speed = startSpeed;
+        this.reverseCooldown = 10;
+
+        double[] nextTan = getCableTangent(this.progress);
+        this.yRot = (float) (Math.atan2(nextTan[2], nextTan[0]) * 180.0 / Math.PI) - 90.0f;
+        syncDataToClient();
+
+        float vol = ZiplineConfig.getEffectiveVolume(0.50f);
+        if (vol > 0.001f) {
+            this.world.playSoundEffect(
+                null, SoundCategory.ENTITY_SOUNDS,
+                this.x, this.y, this.z,
+                "bta_zipline:zipline.attach", vol, 1.2f
+            );
+        }
+    }
+
     @Override
     public void tick() {
         this.xo = this.x;
@@ -226,19 +301,17 @@ public class EntityZiplineTrolley extends Entity {
         }
 
         if (this.passenger == null || this.passenger.removed) {
+            returnParkedPulleyIfNeeded(true);
             this.remove();
             return;
         }
 
         this.warmUpTicks++;
-
-        if (this.world.isBlockLoaded(startBX, startBY, startBZ)
-                && this.world.getBlockId(startBX, startBY, startBZ) != ZiplineMod.ZIPLINE_ANCHOR.id()) {
-            dismountSafely(0.15, false);
-            return;
+        if (this.reverseCooldown > 0) {
+            this.reverseCooldown--;
         }
-        if (this.world.isBlockLoaded(endBX, endBY, endBZ)
-                && this.world.getBlockId(endBX, endBY, endBZ) != ZiplineMod.ZIPLINE_ANCHOR.id()) {
+
+        if (!areAnchorsValid()) {
             dismountSafely(0.15, false);
             return;
         }
@@ -251,11 +324,18 @@ public class EntityZiplineTrolley extends Entity {
 
         float forwardInput = 0.0f;
         boolean jumpPressed = false;
+        double lookDot = 1.0;
         if (this.passenger instanceof Player
                 && FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             Player p = (Player) this.passenger;
             forwardInput = ZiplineClientInput.getForward(p);
             jumpPressed = ZiplineClientInput.isJumping(p);
+            Vec3 look = p.getLookAngle();
+            double horizLook = Math.hypot(look.x, look.z);
+            double horizTan = Math.hypot(tangent[0], tangent[2]);
+            if (horizLook > 1.0e-4 && horizTan > 1.0e-4) {
+                lookDot = (look.x * tangent[0] + look.z * tangent[2]) / (horizLook * horizTan);
+            }
         }
 
         if (this.warmUpTicks > 5 && jumpPressed) {
@@ -263,7 +343,8 @@ public class EntityZiplineTrolley extends Entity {
             return;
         }
 
-        double tensionMult = ZiplineMath.getSpeedMultiplier(this.tension);
+        double reinforcedMult = (this.usingPulley && this.reinforced) ? 1.12 : 1.0;
+        double tensionMult = ZiplineMath.getSpeedMultiplier(this.tension) * reinforcedMult;
         double effectiveMaxSpeed = (this.usingPulley
             ? ZiplineConfig.maxSpeed
             : Math.max(0.22, ZiplineConfig.maxSpeed * 0.55)) * tensionMult;
@@ -271,7 +352,70 @@ public class EntityZiplineTrolley extends Entity {
             ? ZiplineConfig.minSpeed
             : Math.max(0.14, ZiplineConfig.minSpeed * 0.65)) * tensionMult;
 
-        if (ZiplineConfig.realisticPhysics) {
+        boolean canStopHere = canStopAtSlope(tangent[1]);
+        boolean freshBackPress = forwardInput < -0.1f && this.prevForwardInput >= -0.1f;
+
+        if (this.stopped) {
+            // Re-check stop mode dynamically every tick in case the user changed Options mid-hang!
+            if (!canStopHere) {
+                this.stopped = false;
+                if (ZiplineConfig.stopMode == 1 && tangent[1] > 0.30 && this.reverseCooldown <= 0) {
+                    reverseDirection(0.10);
+                    this.prevForwardInput = forwardInput;
+                    return;
+                }
+                this.speed = 0.08;
+            } else if (forwardInput > 0.1f) {
+                if (lookDot < -0.35 && this.reverseCooldown <= 0) {
+                    reverseDirection(Math.max(0.14, effectiveMinSpeed * 0.65));
+                    this.prevForwardInput = forwardInput;
+                    return;
+                }
+                this.stopped = false;
+                this.speed = Math.max(0.12, effectiveMinSpeed * 0.55);
+            } else if (freshBackPress && this.reverseCooldown <= 0) {
+                reverseDirection(Math.max(0.14, effectiveMinSpeed * 0.65));
+                this.prevForwardInput = forwardInput;
+                return;
+            } else {
+                this.speed = 0.0;
+                this.passenger.fallDistance = 0.0f;
+                syncDataToClient();
+                this.prevForwardInput = forwardInput;
+                return;
+            }
+        }
+
+        boolean lookingBackForwardKey = forwardInput > 0.1f && lookDot < -0.35 && this.reverseCooldown <= 0;
+        if (lookingBackForwardKey) {
+            this.speed -= 0.075;
+            if (this.speed <= 0.16) {
+                reverseDirection(Math.max(0.14, effectiveMinSpeed * 0.65));
+                this.prevForwardInput = forwardInput;
+                return;
+            }
+        } else if (forwardInput < -0.1f) {
+            this.speed = this.speed * 0.80 - 0.015;
+            if (canStopHere && this.speed <= 0.045) {
+                this.stopped = true;
+                this.speed = 0.0;
+                this.passenger.fallDistance = 0.0f;
+                syncDataToClient();
+                float vol = ZiplineConfig.getEffectiveVolume(0.35f);
+                if (vol > 0.001f) {
+                    this.world.playSoundEffect(
+                        null, SoundCategory.ENTITY_SOUNDS,
+                        this.x, this.y, this.z,
+                        "bta_zipline:zipline.wrench", vol, 1.35f
+                    );
+                }
+                this.prevForwardInput = forwardInput;
+                return;
+            }
+            if (!canStopHere && this.speed < 0.06) {
+                this.speed = 0.06;
+            }
+        } else if (ZiplineConfig.realisticPhysics) {
             double sinTheta = -tangent[1];
             this.speed += sinTheta * ZiplineConfig.gravityAccel * (this.usingPulley ? 1.0 : 0.65);
 
@@ -279,11 +423,6 @@ public class EntityZiplineTrolley extends Entity {
                 this.speed += this.usingPulley ? 0.032 : 0.014;
                 if (this.speed < effectiveMinSpeed) {
                     this.speed = Math.min(effectiveMinSpeed, this.speed + 0.05);
-                }
-            } else if (forwardInput < -0.1f) {
-                this.speed *= 0.84;
-                if (this.speed < 0.06) {
-                    this.speed = 0.06;
                 }
             } else {
                 double cruiseFloor = (this.usingPulley ? 0.24 : 0.16) * tensionMult;
@@ -295,11 +434,13 @@ public class EntityZiplineTrolley extends Entity {
             this.speed *= this.usingPulley ? 0.992 : 0.978;
         } else {
             double target = effectiveMinSpeed + (effectiveMaxSpeed - effectiveMinSpeed)
-                * (forwardInput > 0.1f ? 0.85 : (forwardInput < -0.1f ? 0.0 : 0.45));
+                * (forwardInput > 0.1f ? 0.85 : 0.45);
             this.speed += (target - this.speed) * 0.18;
         }
 
-        if (this.speed < 0.06) {
+        this.prevForwardInput = forwardInput;
+
+        if (!canStopHere && this.speed < 0.06) {
             this.speed = 0.06;
         } else if (this.speed > effectiveMaxSpeed) {
             this.speed = effectiveMaxSpeed;
@@ -320,15 +461,23 @@ public class EntityZiplineTrolley extends Entity {
         }
 
         this.durabilityAccum += this.speed;
-        if (this.usingPulley && ZiplineConfig.pulleyDurability && this.passenger instanceof Player) {
+        if (this.usingPulley && !this.reinforced && ZiplineConfig.pulleyDurability && this.passenger instanceof Player) {
             Player p = (Player) this.passenger;
             if (p.gamemode.consumeBlocks() && this.durabilityAccum >= 40.0) {
                 this.durabilityAccum -= 40.0;
-                ItemStack held = p.getHeldItem();
-                if (held != null && held.getItem() == ZiplineMod.ZIPLINE_PULLEY) {
-                    held.damageItem(1, p);
-                    if (held.stackSize <= 0) {
+                if (this.fromParkedCargo) {
+                    this.parkedPulleyDamage++;
+                    if (this.parkedPulleyDamage >= 256) {
                         this.usingPulley = false;
+                        this.fromParkedCargo = false;
+                    }
+                } else {
+                    ItemStack held = p.getHeldItem();
+                    if (held != null && held.getItem() == ZiplineMod.ZIPLINE_PULLEY) {
+                        held.damageItem(1, p);
+                        if (held.stackSize <= 0) {
+                            this.usingPulley = false;
+                        }
                     }
                 }
             }
@@ -387,6 +536,50 @@ public class EntityZiplineTrolley extends Entity {
         }
     }
 
+    private boolean areAnchorsValid() {
+        if (this.world.isBlockLoaded(startBX, startBY, startBZ)) {
+            if (this.world.getBlockId(startBX, startBY, startBZ) != ZiplineMod.ZIPLINE_ANCHOR.id()) {
+                return false;
+            }
+            TileEntity te = this.world.getTileEntity(startBX, startBY, startBZ);
+            if (te instanceof TileEntityZiplineAnchor && !((TileEntityZiplineAnchor) te).hasLink(endBX, endBY, endBZ)) {
+                return false;
+            }
+        }
+        if (this.world.isBlockLoaded(endBX, endBY, endBZ)) {
+            if (this.world.getBlockId(endBX, endBY, endBZ) != ZiplineMod.ZIPLINE_ANCHOR.id()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void returnParkedPulleyIfNeeded(boolean coastToEnd) {
+        if (this.world.isClientSide || !this.fromParkedCargo || !this.usingPulley) {
+            return;
+        }
+        this.fromParkedCargo = false;
+        if (areAnchorsValid()) {
+            if (coastToEnd) {
+                EntityZiplineCargo.spawnReturningPulley(
+                    this.world, startBX, startBY, startBZ, endBX, endBY, endBZ,
+                    slotA, slotB, tension, this.progress, this.speed,
+                    this.reinforced, this.parkedPulleyDamage
+                );
+            } else {
+                EntityZiplineCargo.spawnParkedArrivalPulley(
+                    this.world, endBX, endBY, endBZ, startBX, startBY, startBZ,
+                    slotB, slotA, tension, this.reinforced, this.parkedPulleyDamage
+                );
+            }
+        } else {
+            ItemStack drop = this.reinforced
+                ? new ItemStack(ZiplineMod.ZIPLINE_PULLEY_REINFORCED, 1)
+                : new ItemStack(ZiplineMod.ZIPLINE_PULLEY, 1, this.parkedPulleyDamage);
+            this.dropItem(drop, 0.05f);
+        }
+    }
+
     private boolean isBlockedForRider(double tx, double ty, double tz) {
         int bx = (int) Math.floor(tx);
         int bz = (int) Math.floor(tz);
@@ -422,6 +615,7 @@ public class EntityZiplineTrolley extends Entity {
             rider.fallDistance = 0.0f;
         }
 
+        returnParkedPulleyIfNeeded(false);
         playDetachSound(1.05f);
         this.remove();
     }
@@ -439,6 +633,7 @@ public class EntityZiplineTrolley extends Entity {
             rider.zd = tan[2] * this.speed * mult;
             rider.fallDistance = 0.0f;
         }
+        returnParkedPulleyIfNeeded(true);
         playDetachSound(0.95f);
         this.remove();
     }
@@ -484,6 +679,7 @@ public class EntityZiplineTrolley extends Entity {
         rider.yd = 0.08;
         rider.zd = tan[2] * this.speed * 0.4;
         rider.fallDistance = 0.0f;
+        returnParkedPulleyIfNeeded(true);
         playDetachSound(0.95f);
         this.remove();
         return rider;
@@ -514,6 +710,9 @@ public class EntityZiplineTrolley extends Entity {
         tag.putDouble("Progress", progress);
         tag.putDouble("Speed", speed);
         tag.putBoolean("UsingPulley", usingPulley);
+        tag.putBoolean("Reinforced", reinforced);
+        tag.putBoolean("FromParkedCargo", fromParkedCargo);
+        tag.putInt("ParkedPulleyDamage", parkedPulleyDamage);
     }
 
     @Override
@@ -532,6 +731,9 @@ public class EntityZiplineTrolley extends Entity {
         if (tag.containsKey("UsingPulley")) {
             this.usingPulley = tag.getBoolean("UsingPulley");
         }
+        this.reinforced = tag.containsKey("Reinforced") && tag.getBoolean("Reinforced");
+        this.fromParkedCargo = tag.containsKey("FromParkedCargo") && tag.getBoolean("FromParkedCargo");
+        this.parkedPulleyDamage = tag.containsKey("ParkedPulleyDamage") ? tag.getInteger("ParkedPulleyDamage") : 0;
         recomputeLength();
         syncDataToClient();
         if (this.passenger == null) {

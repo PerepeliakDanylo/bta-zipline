@@ -4,6 +4,7 @@ import com.bta.zipline.ZiplineChat;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.ZiplineRideHelper;
 import com.bta.zipline.block.TileEntityZiplineAnchor;
 import com.bta.zipline.block.TileEntityZiplineAnchor.AnchorLink;
 import com.mojang.nbt.tags.CompoundTag;
@@ -58,8 +59,11 @@ public class EntityZiplineCargo extends Entity implements Container {
 
     private int state = STATE_PARKED;
     private int cargoType = CARGO_EMPTY;
+    private boolean reinforced = false;
+    private int pulleyDamage = 0;
     private float cargoFacingYaw = 0.0f;
     private double progress;
+    private double targetProgress = -1.0;
     private double speed;
     private double totalLength = 1.0;
 
@@ -73,7 +77,7 @@ public class EntityZiplineCargo extends Entity implements Container {
     public EntityZiplineCargo(World world) {
         super(world);
         this.noPhysics = true;
-        this.setSize(0.75f, 1.05f);
+        this.setSize(0.85f, 1.15f);
         this.heightOffset = 0.95f;
         this.viewScale = 4.0;
     }
@@ -82,7 +86,8 @@ public class EntityZiplineCargo extends Entity implements Container {
                               int startBX, int startBY, int startBZ,
                               int endBX, int endBY, int endBZ,
                               int slotA, int slotB, int tension,
-                              double initialProgress) {
+                              double initialProgress,
+                              boolean reinforced, int pulleyDamage) {
         this(world);
         this.startBX = startBX;
         this.startBY = startBY;
@@ -96,6 +101,8 @@ public class EntityZiplineCargo extends Entity implements Container {
         this.progress = Math.max(0.02, Math.min(0.98, initialProgress));
         this.state = STATE_PARKED;
         this.cargoType = CARGO_EMPTY;
+        this.reinforced = reinforced;
+        this.pulleyDamage = reinforced ? 0 : Math.max(0, pulleyDamage);
         this.speed = 0.0;
         recomputeLength();
 
@@ -121,6 +128,10 @@ public class EntityZiplineCargo extends Entity implements Container {
         return this.cargoType;
     }
 
+    public boolean isReinforced() {
+        return this.reinforced;
+    }
+
     public float getCargoFacingYaw() {
         return this.cargoFacingYaw;
     }
@@ -137,6 +148,14 @@ public class EntityZiplineCargo extends Entity implements Container {
                                         int ax, int ay, int az,
                                         int bx, int by, int bz,
                                         int slotA, int slotB, int tension) {
+        return parkNewPulley(world, player, ax, ay, az, bx, by, bz, slotA, slotB, tension, false, 0);
+    }
+
+    public static boolean parkNewPulley(World world, Player player,
+                                        int ax, int ay, int az,
+                                        int bx, int by, int bz,
+                                        int slotA, int slotB, int tension,
+                                        boolean reinforced, int pulleyDamage) {
         if (world == null || world.isClientSide) {
             return false;
         }
@@ -154,27 +173,63 @@ public class EntityZiplineCargo extends Entity implements Container {
             return false;
         }
 
-        double chosenProgress = pickFreeParkProgress(parkedAtStart, totalLen);
-        if (chosenProgress < 0.0) {
-            ZiplineChat.sendTranslated(player, "message.bta_zipline.cargo_full");
-            return false;
-        }
-
+        double initialT = computeNextParkProgress(parkedAtStart, CARGO_EMPTY, totalLen);
         EntityZiplineCargo cargo = new EntityZiplineCargo(
-            world, ax, ay, az, bx, by, bz, slotA, slotB, tension, chosenProgress
+            world, ax, ay, az, bx, by, bz, slotA, slotB, tension, initialT, reinforced, pulleyDamage
         );
         world.entityJoinedWorld(cargo);
+        rebalanceParkedSlots(world, ax, ay, az, bx, by, bz);
 
         float vol = ZiplineConfig.getEffectiveVolume(0.7f);
         if (vol > 0.001f) {
             world.playSoundEffect(
                 null, SoundCategory.ENTITY_SOUNDS,
                 cargo.x, cargo.y, cargo.z,
-                "bta_zipline:zipline.attach", vol, 1.05f
+                "bta_zipline:zipline.attach", vol, reinforced ? 1.15f : 1.05f
             );
         }
         ZiplineChat.sendFormatted(player, "message.bta_zipline.cargo_placed", parkedAtStart.size() + 1, ZiplineConfig.maxParkedCargo);
         return true;
+    }
+
+    public static void spawnParkedArrivalPulley(World world,
+                                                int destX, int destY, int destZ,
+                                                int fromX, int fromY, int fromZ,
+                                                int destSlot, int fromSlot, int tension,
+                                                boolean reinforced, int pulleyDamage) {
+        if (world == null || world.isClientSide) {
+            return;
+        }
+        double[] pA = ZiplineMath.attachPoint(world, destX, destY, destZ, destSlot);
+        double[] pB = ZiplineMath.attachPoint(world, fromX, fromY, fromZ, fromSlot);
+        double totalLen = Math.max(1.0, ZiplineMath.distance(pA[0], pA[1], pA[2], pB[0], pB[1], pB[2]));
+        List<EntityZiplineCargo> parked = findParkedCargoAtEnd(world, destX, destY, destZ, fromX, fromY, fromZ);
+        double t = computeNextParkProgress(parked, CARGO_EMPTY, totalLen);
+
+        EntityZiplineCargo cargo = new EntityZiplineCargo(
+            world, destX, destY, destZ, fromX, fromY, fromZ, destSlot, fromSlot, tension, t, reinforced, pulleyDamage
+        );
+        world.entityJoinedWorld(cargo);
+        rebalanceParkedSlots(world, destX, destY, destZ, fromX, fromY, fromZ);
+    }
+
+    public static void spawnReturningPulley(World world,
+                                            int startBX, int startBY, int startBZ,
+                                            int endBX, int endBY, int endBZ,
+                                            int slotA, int slotB, int tension,
+                                            double progress, double speed,
+                                            boolean reinforced, int pulleyDamage) {
+        if (world == null || world.isClientSide) {
+            return;
+        }
+        EntityZiplineCargo cargo = new EntityZiplineCargo(
+            world, startBX, startBY, startBZ, endBX, endBY, endBZ, slotA, slotB, tension,
+            Math.max(0.03, Math.min(0.95, progress)), reinforced, pulleyDamage
+        );
+        cargo.state = STATE_MOVING;
+        cargo.speed = Math.max(0.10, speed);
+        cargo.syncDataToClient();
+        world.entityJoinedWorld(cargo);
     }
 
     private static List<EntityZiplineCargo> findParkedCargoAtEnd(World world,
@@ -195,26 +250,63 @@ public class EntityZiplineCargo extends Entity implements Container {
                 result.add(c);
             }
         }
+        result.sort(Comparator.comparingDouble(c -> c.progress));
         return result;
     }
 
-    private static double pickFreeParkProgress(List<EntityZiplineCargo> parkedAtStart, double totalLen) {
-        int maxSlots = Math.max(1, ZiplineConfig.maxParkedCargo);
-        for (int slotIdx = 0; slotIdx < maxSlots; slotIdx++) {
-            double distFromAnchor = 1.35 + slotIdx * 1.20;
-            double candidateT = Math.min(0.44, distFromAnchor / Math.max(1.0, totalLen));
-            boolean occupied = false;
-            for (EntityZiplineCargo existing : parkedAtStart) {
-                if (Math.abs(existing.progress - candidateT) * totalLen < 0.85) {
-                    occupied = true;
-                    break;
-                }
-            }
-            if (!occupied) {
-                return candidateT;
+    private static double halfWidthFor(int cargoType) {
+        if (cargoType == CARGO_CHEST) return 0.64;
+        if (cargoType == CARGO_ITEM) return 0.54;
+        return 0.34;
+    }
+
+    private static double computeNextParkProgress(List<EntityZiplineCargo> existing, int newCargoType, double totalLen) {
+        double len = Math.max(2.0, totalLen);
+        if (existing.isEmpty()) {
+            double firstDist = newCargoType == CARGO_EMPTY ? 1.05 : 1.35;
+            return Math.min(0.45, firstDist / len);
+        }
+        EntityZiplineCargo last = existing.get(existing.size() - 1);
+        double lastDist = last.progress * len;
+        double gap = halfWidthFor(last.cargoType) + halfWidthFor(newCargoType) + 0.06;
+        return Math.min(0.46, (lastDist + gap) / len);
+    }
+
+    public static void rebalanceParkedSlots(World world, int ax, int ay, int az, int bx, int by, int bz) {
+        if (world == null || world.isClientSide) {
+            return;
+        }
+        List<EntityZiplineCargo> parked = findParkedCargoAtEnd(world, ax, ay, az, bx, by, bz);
+        if (parked.isEmpty()) {
+            return;
+        }
+        EntityZiplineCargo first = parked.get(0);
+        first.recomputeLength();
+        double totalLen = Math.max(2.0, first.totalLength);
+
+        double[] idealDist = new double[parked.size()];
+        double firstDist = parked.get(0).cargoType == CARGO_EMPTY ? 1.05 : 1.35;
+        idealDist[0] = firstDist;
+        for (int i = 1; i < parked.size(); i++) {
+            double prevHalf = halfWidthFor(parked.get(i - 1).cargoType);
+            double currHalf = halfWidthFor(parked.get(i).cargoType);
+            idealDist[i] = idealDist[i - 1] + prevHalf + currHalf + 0.06;
+        }
+
+        double maxAllowed = totalLen * 0.46;
+        if (idealDist[idealDist.length - 1] > maxAllowed && idealDist.length > 1) {
+            double availableSpan = Math.max(0.5, maxAllowed - firstDist);
+            double rawSpan = Math.max(0.5, idealDist[idealDist.length - 1] - firstDist);
+            double scale = availableSpan / rawSpan;
+            for (int i = 1; i < idealDist.length; i++) {
+                idealDist[i] = firstDist + (idealDist[i] - firstDist) * scale;
             }
         }
-        return -1.0;
+
+        for (int i = 0; i < parked.size(); i++) {
+            EntityZiplineCargo c = parked.get(i);
+            c.targetProgress = Math.max(0.02, Math.min(0.47, idealDist[i] / totalLen));
+        }
     }
 
     @Override
@@ -245,7 +337,8 @@ public class EntityZiplineCargo extends Entity implements Container {
             | ((this.cargoType & 0x3) << 2)
             | (((this.slotA + 1) & 0x7) << 4)
             | (((this.slotB + 1) & 0x7) << 7)
-            | ((this.tension & 0x3) << 10);
+            | ((this.tension & 0x3) << 10)
+            | ((this.reinforced ? 1 : 0) << 12);
         this.entityData.set(DATA_FLAGS, flags);
         this.entityData.set(DATA_FACING, Math.round(this.cargoFacingYaw * 10.0f));
         this.entityData.set(DATA_DISPLAY_ITEM, this.displayStack != null ? this.displayStack.copy() : null);
@@ -266,6 +359,7 @@ public class EntityZiplineCargo extends Entity implements Container {
         this.slotA = ((flags >> 4) & 0x7) - 1;
         this.slotB = ((flags >> 7) & 0x7) - 1;
         this.tension = ZiplineMath.clampTension((flags >> 10) & 0x3);
+        this.reinforced = ((flags >> 12) & 0x1) != 0;
         this.cargoFacingYaw = this.entityData.getInt(DATA_FACING) / 10.0f;
         this.displayStack = this.entityData.getItemStack(DATA_DISPLAY_ITEM);
     }
@@ -321,16 +415,19 @@ public class EntityZiplineCargo extends Entity implements Container {
             return true;
         }
         if (attacker instanceof Player) {
-            dropAllContents();
-            float vol = ZiplineConfig.getEffectiveVolume(0.7f);
-            if (vol > 0.001f) {
-                this.world.playSoundEffect(
-                    null, SoundCategory.ENTITY_SOUNDS,
-                    this.x, this.y, this.z,
-                    "bta_zipline:zipline.detach", vol, 0.9f
-                );
+            if (this.cargoType != CARGO_EMPTY) {
+                // First punch cleanly detaches only the attached chest/cargo item and leaves the pulley on the cable
+                dropOnlyCargo();
+                rebalanceParkedSlots(this.world, startBX, startBY, startBZ, endBX, endBY, endBZ);
+                syncDataToClient();
+                playDetachEffect(1.05f);
+                return true;
             }
+            dropPulleyItem();
+            playDetachEffect(0.9f);
+            int ax = startBX, ay = startBY, az = startBZ, bx = endBX, by = endBY, bz = endBZ;
             this.remove();
+            rebalanceParkedSlots(this.world, ax, ay, az, bx, by, bz);
             return true;
         }
         return false;
@@ -344,19 +441,32 @@ public class EntityZiplineCargo extends Entity implements Container {
         if (this.world.isClientSide) {
             return true;
         }
+
+        // Catch or detach suspended cargo items even while the trolley is moving!
         if (this.state == STATE_MOVING) {
+            if (!player.isSneaking() && this.cargoType == CARGO_ITEM && this.displayStack != null) {
+                ItemStack returned = this.displayStack.copy();
+                this.cargoType = CARGO_EMPTY;
+                this.displayStack = null;
+                syncDataToClient();
+                giveStackToPlayer(player, returned);
+                playDetachEffect(1.18f);
+                ZiplineChat.sendTranslated(player, "message.bta_zipline.cargo_caught");
+            }
             return true;
         }
 
-        // Refresh tension & slots from anchor in case wrench was used while cargo was parked
         refreshLinkMetadata();
 
         if (player.isSneaking()) {
             if (this.tickCount - this.dispatchArmTick <= 15) {
                 this.dispatchArmTick = -100;
                 this.state = STATE_MOVING;
-                this.speed = 0.06;
+                this.targetProgress = -1.0;
+                this.speed = this.reinforced ? 0.09 : 0.06;
                 syncDataToClient();
+                rebalanceParkedSlots(this.world, startBX, startBY, startBZ, endBX, endBY, endBZ);
+
                 float vol = ZiplineConfig.getEffectiveVolume(0.75f);
                 if (vol > 0.001f) {
                     this.world.playSoundEffect(
@@ -394,29 +504,32 @@ public class EntityZiplineCargo extends Entity implements Container {
             this.cargoType = CARGO_EMPTY;
             this.displayStack = null;
             syncDataToClient();
-            if (returned != null) {
-                player.inventory.insertItem(returned, false);
-                if (returned.stackSize > 0) {
-                    this.dropItem(returned, 0.1f);
-                }
-            }
-            float vol = ZiplineConfig.getEffectiveVolume(0.6f);
-            if (vol > 0.001f) {
-                this.world.playSoundEffect(
-                    null, SoundCategory.ENTITY_SOUNDS,
-                    this.x, this.y, this.z,
-                    "bta_zipline:zipline.detach", vol, 1.1f
-                );
+            rebalanceParkedSlots(this.world, startBX, startBY, startBZ, endBX, endBY, endBZ);
+            giveStackToPlayer(player, returned);
+            playDetachEffect(1.1f);
+            return true;
+        }
+
+        // CARGO_EMPTY: empty hand -> ride this parked pulley directly!
+        ItemStack held = player.getHeldItem();
+        if (held == null || held.stackSize <= 0) {
+            boolean started = ZiplineRideHelper.startRide(
+                this.world, player,
+                startBX, startBY, startBZ,
+                endBX, endBY, endBZ,
+                slotA, slotB, tension,
+                this.progress, true,
+                this.reinforced, true, this.pulleyDamage
+            );
+            if (started) {
+                int ax = startBX, ay = startBY, az = startBZ, bx = endBX, by = endBY, bz = endBZ;
+                this.remove();
+                rebalanceParkedSlots(this.world, ax, ay, az, bx, by, bz);
             }
             return true;
         }
 
-        // CARGO_EMPTY + item in hand -> load onto the outermost empty parked slot on this end!
-        ItemStack held = player.getHeldItem();
-        if (held == null || held.stackSize <= 0) {
-            return false;
-        }
-
+        // Holding chest, backpack (Better With Bags), or any vanilla/modded item -> attach to outermost empty slot!
         EntityZiplineCargo target = pickOutermostEmptySlot();
         target.refreshLinkMetadata();
         float facing = computeFacingYaw(player, target);
@@ -430,6 +543,7 @@ public class EntityZiplineCargo extends Entity implements Container {
                 target.displayStack = oneChest;
                 target.cargoFacingYaw = facing;
                 target.syncDataToClient();
+                rebalanceParkedSlots(this.world, startBX, startBY, startBZ, endBX, endBY, endBZ);
                 if (player.gamemode.consumeBlocks()) {
                     held.consumeItem(player);
                 }
@@ -443,12 +557,23 @@ public class EntityZiplineCargo extends Entity implements Container {
         target.displayStack = held.copy();
         target.cargoFacingYaw = facing;
         target.syncDataToClient();
+        rebalanceParkedSlots(this.world, startBX, startBY, startBZ, endBX, endBY, endBZ);
         if (player.gamemode.consumeBlocks()) {
             player.inventory.setItem(player.inventory.getCurrentItemIndex(), null);
         }
         playAttachEffect(target, 1.15f);
         ZiplineChat.sendTranslated(player, "message.bta_zipline.cargo_item_attached");
         return true;
+    }
+
+    private void giveStackToPlayer(Player player, ItemStack stack) {
+        if (stack == null || stack.stackSize <= 0) {
+            return;
+        }
+        player.inventory.insertItem(stack, false);
+        if (stack.stackSize > 0) {
+            this.dropItem(stack, 0.1f);
+        }
     }
 
     private EntityZiplineCargo pickOutermostEmptySlot() {
@@ -478,6 +603,17 @@ public class EntityZiplineCargo extends Entity implements Container {
                 null, SoundCategory.ENTITY_SOUNDS,
                 target.x, target.y, target.z,
                 "bta_zipline:zipline.attach", vol, pitch
+            );
+        }
+    }
+
+    private void playDetachEffect(float pitch) {
+        float vol = ZiplineConfig.getEffectiveVolume(0.65f);
+        if (vol > 0.001f) {
+            this.world.playSoundEffect(
+                null, SoundCategory.ENTITY_SOUNDS,
+                this.x, this.y, this.z,
+                "bta_zipline:zipline.detach", vol, pitch
             );
         }
     }
@@ -548,14 +684,30 @@ public class EntityZiplineCargo extends Entity implements Container {
         }
 
         if (this.state != STATE_MOVING) {
+            if (this.targetProgress >= 0.0) {
+                recomputeLength();
+                double diff = this.targetProgress - this.progress;
+                double step = 0.10 / Math.max(2.0, this.totalLength);
+                if (Math.abs(diff) <= step) {
+                    this.progress = this.targetProgress;
+                    this.targetProgress = -1.0;
+                } else {
+                    this.progress += Math.signum(diff) * step;
+                }
+                double[] p = getCablePoint(this.progress);
+                this.setPos(p[0], p[1], p[2]);
+                double[] tan = getCableTangent(this.progress);
+                this.yRot = (float) (Math.atan2(tan[2], tan[0]) * 180.0 / Math.PI) - 90.0f;
+                syncDataToClient();
+            }
             return;
         }
 
         recomputeLength();
         double[] tan = getCableTangent(this.progress);
-        double sinTheta = -tan[1]; // >0 downhill, <0 uphill
+        double sinTheta = -tan[1];
         double weight = computeCargoWeight();
-        double tensionSpeed = ZiplineMath.getSpeedMultiplier(this.tension);
+        double tensionSpeed = ZiplineMath.getSpeedMultiplier(this.tension) * (this.reinforced ? 1.12 : 1.0);
 
         double maxCargoSpeed = (0.68 - 0.16 * weight) * tensionSpeed;
         double minClimbSpeed = Math.max(0.11, (0.24 - 0.11 * weight) * tensionSpeed);
@@ -641,7 +793,7 @@ public class EntityZiplineCargo extends Entity implements Container {
     }
 
     private void parkAtDestination() {
-        // Flip direction so next dispatch returns along the same cable!
+        // Flip direction so next dispatch returns along the same cable, and keep parked safely at destination!
         int tmpX = startBX, tmpY = startBY, tmpZ = startBZ, tmpSlot = slotA;
         this.startBX = endBX;
         this.startBY = endBY;
@@ -656,39 +808,26 @@ public class EntityZiplineCargo extends Entity implements Container {
         List<EntityZiplineCargo> parkedAtDest = findParkedCargoAtEnd(
             this.world, startBX, startBY, startBZ, endBX, endBY, endBZ
         );
-        double freeT = pickFreeParkProgress(parkedAtDest, this.totalLength);
-        if (freeT < 0.0) {
-            // Stack neatly just past the last parked trolley at arrival
-            parkedAtDest.sort(Comparator.comparingDouble(c -> c.progress));
-            double lastT = parkedAtDest.isEmpty() ? 0.08 : parkedAtDest.get(parkedAtDest.size() - 1).progress;
-            freeT = Math.min(0.46, lastT + 1.05 / Math.max(1.0, this.totalLength));
-        }
+        double nextT = computeNextParkProgress(parkedAtDest, this.cargoType, this.totalLength);
 
         this.state = STATE_PARKED;
         this.speed = 0.0;
-        this.progress = freeT;
+        this.progress = nextT;
+        this.targetProgress = -1.0;
         double[] pos = getCablePoint(this.progress);
         this.setPos(pos[0], pos[1], pos[2]);
         double[] tan = getCableTangent(this.progress);
         this.yRot = (float) (Math.atan2(tan[2], tan[0]) * 180.0 / Math.PI) - 90.0f;
 
         syncDataToClient();
-
-        float vol = ZiplineConfig.getEffectiveVolume(0.65f);
-        if (vol > 0.001f) {
-            this.world.playSoundEffect(
-                null, SoundCategory.ENTITY_SOUNDS,
-                this.x, this.y, this.z,
-                "bta_zipline:zipline.detach", vol, 1.0f
-            );
-        }
+        rebalanceParkedSlots(this.world, startBX, startBY, startBZ, endBX, endBY, endBZ);
+        playDetachEffect(1.0f);
     }
 
-    private void dropAllContents() {
+    private void dropOnlyCargo() {
         if (this.world.isClientSide) {
             return;
         }
-        this.dropItem(new ItemStack(ZiplineMod.ZIPLINE_PULLEY, 1), 0.05f);
         if (this.cargoType == CARGO_CHEST) {
             if (this.displayStack != null) {
                 this.dropItem(this.displayStack.copy(), 0.05f);
@@ -704,6 +843,24 @@ public class EntityZiplineCargo extends Entity implements Container {
         }
         this.cargoType = CARGO_EMPTY;
         this.displayStack = null;
+    }
+
+    private void dropPulleyItem() {
+        if (this.world.isClientSide) {
+            return;
+        }
+        ItemStack pulleyStack = this.reinforced
+            ? new ItemStack(ZiplineMod.ZIPLINE_PULLEY_REINFORCED, 1)
+            : new ItemStack(ZiplineMod.ZIPLINE_PULLEY, 1, this.pulleyDamage);
+        this.dropItem(pulleyStack, 0.05f);
+    }
+
+    private void dropAllContents() {
+        if (this.world.isClientSide) {
+            return;
+        }
+        dropPulleyItem();
+        dropOnlyCargo();
     }
 
     // --- Container Implementation ---
@@ -794,6 +951,8 @@ public class EntityZiplineCargo extends Entity implements Container {
         tag.putInt("Tension", tension);
         tag.putInt("CargoState", state);
         tag.putInt("CargoType", cargoType);
+        tag.putBoolean("Reinforced", reinforced);
+        tag.putInt("PulleyDamage", pulleyDamage);
         tag.putFloat("CargoYaw", cargoFacingYaw);
         tag.putDouble("Progress", progress);
         tag.putDouble("Speed", speed);
@@ -829,6 +988,8 @@ public class EntityZiplineCargo extends Entity implements Container {
         this.tension = tag.containsKey("Tension") ? ZiplineMath.clampTension(tag.getInteger("Tension")) : ZiplineMath.TENSION_NORMAL;
         this.state = tag.getInteger("CargoState");
         this.cargoType = tag.getInteger("CargoType");
+        this.reinforced = tag.containsKey("Reinforced") && tag.getBoolean("Reinforced");
+        this.pulleyDamage = tag.containsKey("PulleyDamage") ? tag.getInteger("PulleyDamage") : 0;
         this.cargoFacingYaw = tag.getFloat("CargoYaw");
         this.progress = tag.getDouble("Progress");
         this.speed = tag.getDouble("Speed");

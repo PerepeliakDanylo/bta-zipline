@@ -64,15 +64,27 @@ public class EntityRendererZiplineCargo extends EntityRenderer<EntityZiplineCarg
         }
 
         tessellator.startDrawingQuads();
-        // Iron pulley wheel housing around cable
-        drawBox(tessellator, -0.08, -0.06, -0.10, 0.08, 0.16, 0.10,
-            0.62f * light, 0.66f * light, 0.72f * light);
-        // Hook stem down to cargo bracket
-        drawBox(tessellator, -0.03, -0.30, -0.03, 0.03, -0.06, 0.03,
-            0.46f * light, 0.50f * light, 0.56f * light);
-        // Reinforced iron cargo yoke crossbar
-        drawBox(tessellator, -0.16, -0.36, -0.05, 0.16, -0.30, 0.05,
-            0.38f * light, 0.42f * light, 0.48f * light);
+        if (entity.isReinforced()) {
+            // Reinforced dark steel wheel housing + golden wheel accents + steel yoke
+            drawBox(tessellator, -0.085, -0.06, -0.105, 0.085, 0.16, 0.105,
+                0.28f * light, 0.31f * light, 0.36f * light);
+            drawBox(tessellator, -0.095, -0.02, -0.065, 0.095, 0.12, 0.065,
+                0.90f * light, 0.72f * light, 0.22f * light);
+            drawBox(tessellator, -0.032, -0.30, -0.032, 0.032, -0.06, 0.032,
+                0.26f * light, 0.29f * light, 0.34f * light);
+            drawBox(tessellator, -0.17, -0.36, -0.055, 0.17, -0.30, 0.055,
+                0.86f * light, 0.68f * light, 0.20f * light);
+        } else {
+            // Iron pulley wheel housing around cable
+            drawBox(tessellator, -0.08, -0.06, -0.10, 0.08, 0.16, 0.10,
+                0.62f * light, 0.66f * light, 0.72f * light);
+            // Hook stem down to cargo bracket
+            drawBox(tessellator, -0.03, -0.30, -0.03, 0.03, -0.06, 0.03,
+                0.46f * light, 0.50f * light, 0.56f * light);
+            // Reinforced iron cargo yoke crossbar
+            drawBox(tessellator, -0.16, -0.36, -0.05, 0.16, -0.30, 0.05,
+                0.38f * light, 0.42f * light, 0.48f * light);
+        }
         tessellator.draw();
 
         if (lightmapEnabled && entity.world != null) {

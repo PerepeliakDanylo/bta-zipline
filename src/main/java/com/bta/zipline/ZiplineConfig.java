@@ -38,6 +38,8 @@ public class ZiplineConfig {
     public static boolean impactDamage = false;
     public static boolean pulleyDurability = false;
     public static int maxParkedCargo = 3;
+    public static int stopMode = 1; // 0 = Never, 1 = Gentle Slopes Only, 2 = Always
+    public static boolean rotatePulleyWithPlayer = true;
 
     // Physics
     public static boolean realisticPhysics = true;
@@ -64,7 +66,9 @@ public class ZiplineConfig {
             .addEntry("handSlideDamage", handSlideDamage)
             .addEntry("impactDamage", impactDamage)
             .addEntry("pulleyDurability", pulleyDurability)
-            .addEntry("maxParkedCargo", maxParkedCargo);
+            .addEntry("maxParkedCargo", maxParkedCargo)
+            .addEntry("stopMode", stopMode)
+            .addEntry("rotatePulleyWithPlayer", rotatePulleyWithPlayer);
         props.addCategory(CAT_PHYSICS)
             .addEntry("realisticPhysics", realisticPhysics)
             .addEntry("fourSideAnchors", fourSideAnchors)
@@ -105,6 +109,8 @@ public class ZiplineConfig {
         impactDamage = getBoolean(CAT_GAMEPLAY + ".impactDamage", false);
         pulleyDurability = getBoolean(CAT_GAMEPLAY + ".pulleyDurability", false);
         maxParkedCargo = Math.max(1, Math.min(5, getInt(CAT_GAMEPLAY + ".maxParkedCargo", 3)));
+        stopMode = Math.max(0, Math.min(2, getInt(CAT_GAMEPLAY + ".stopMode", 1)));
+        rotatePulleyWithPlayer = getBoolean(CAT_GAMEPLAY + ".rotatePulleyWithPlayer", true);
 
         realisticPhysics = getBoolean(CAT_PHYSICS + ".realisticPhysics", true);
         fourSideAnchors = getBoolean(CAT_PHYSICS + ".fourSideAnchors", true);
@@ -141,7 +147,9 @@ public class ZiplineConfig {
         sb.append("handSlideDamage = ").append(handSlideDamage).append('\n');
         sb.append("impactDamage = ").append(impactDamage).append('\n');
         sb.append("pulleyDurability = ").append(pulleyDurability).append('\n');
-        sb.append("maxParkedCargo = ").append(maxParkedCargo).append("\n\n");
+        sb.append("maxParkedCargo = ").append(maxParkedCargo).append('\n');
+        sb.append("stopMode = ").append(stopMode).append('\n');
+        sb.append("rotatePulleyWithPlayer = ").append(rotatePulleyWithPlayer).append("\n\n");
 
         sb.append("[physics]\n");
         sb.append("realisticPhysics = ").append(realisticPhysics).append('\n');

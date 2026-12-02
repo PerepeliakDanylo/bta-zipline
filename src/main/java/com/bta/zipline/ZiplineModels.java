@@ -32,6 +32,10 @@ public class ZiplineModels implements ModelEntrypoint {
             new ItemModelStandard(ZiplineMod.ZIPLINE_PULLEY, null)
                 .setIcon(ZiplineMod.MOD_ID + ":item/zipline_pulley")
         );
+        ModelHelper.setItemModel(ZiplineMod.ZIPLINE_PULLEY_REINFORCED, () ->
+            new ItemModelStandard(ZiplineMod.ZIPLINE_PULLEY_REINFORCED, null)
+                .setIcon(ZiplineMod.MOD_ID + ":item/zipline_pulley_reinforced")
+        );
         ModelHelper.setItemModel(ZiplineMod.ZIPLINE_WRENCH, () ->
             new ItemModelStandard(ZiplineMod.ZIPLINE_WRENCH, null)
                 .setIcon(ZiplineMod.MOD_ID + ":item/zipline_wrench")

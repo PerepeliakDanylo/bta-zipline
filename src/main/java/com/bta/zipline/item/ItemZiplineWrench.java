@@ -79,7 +79,12 @@ public class ItemZiplineWrench extends Item {
             applyTension(world, anchor, x, y, z, singleTarget, nextTension);
             playWrenchEffects(world, x, y, z, nextTension);
             String tName = I18n.getInstance().translateKey("message.bta_zipline.tension." + nextTension);
-            ZiplineChat.sendFormatted(player, "message.bta_zipline.tension_set", tName);
+            String speedStr = formatSpeedPct(nextTension);
+            if (ZiplineConfig.cableSagFactor <= 0.0001) {
+                ZiplineChat.sendFormatted(player, "message.bta_zipline.tension_set_nosag", tName, speedStr);
+            } else {
+                ZiplineChat.sendFormatted(player, "message.bta_zipline.tension_set", tName, speedStr);
+            }
             return true;
         }
 
@@ -106,8 +111,24 @@ public class ItemZiplineWrench extends Item {
 
         playWrenchEffects(world, x, y, z, lastNewTension);
         String tName = I18n.getInstance().translateKey("message.bta_zipline.tension." + lastNewTension);
-        ZiplineChat.sendFormatted(player, "message.bta_zipline.tension_all_set", changedCount, tName);
+        String speedStr = formatSpeedPct(lastNewTension);
+        if (ZiplineConfig.cableSagFactor <= 0.0001) {
+            ZiplineChat.sendFormatted(player, "message.bta_zipline.tension_all_set_nosag", changedCount, tName, speedStr);
+        } else {
+            ZiplineChat.sendFormatted(player, "message.bta_zipline.tension_all_set", changedCount, tName, speedStr);
+        }
         return true;
+    }
+
+    private static String formatSpeedPct(int tension) {
+        long pct = Math.round((ZiplineMath.getSpeedMultiplier(tension) - 1.0) * 100.0);
+        if (pct > 0) {
+            return "+" + pct + "%";
+        }
+        if (pct < 0) {
+            return pct + "%";
+        }
+        return "0%";
     }
 
     private static void applyTension(World world, TileEntityZiplineAnchor anchor,

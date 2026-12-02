@@ -86,6 +86,24 @@ public final class ZiplineOptions {
             ZiplineConfig.save();
         });
 
+        int initStopMode = Math.max(0, Math.min(2, ZiplineConfig.stopMode));
+        OptionRange stopMode = new OptionRange(gs, "bta_zipline.stopMode", initStopMode, 0, 2) {
+            @Override
+            public String getDisplayStringValue() {
+                return I18n.getInstance().translateKey("options.bta_zipline.stopMode." + this.value);
+            }
+        };
+        stopMode.addCallback(opt -> {
+            ZiplineConfig.stopMode = Math.max(0, Math.min(2, opt.value));
+            ZiplineConfig.save();
+        });
+
+        OptionBoolean rotatePulleyWithPlayer = new OptionBoolean(gs, "bta_zipline.rotatePulleyWithPlayer", ZiplineConfig.rotatePulleyWithPlayer);
+        rotatePulleyWithPlayer.addCallback(opt -> {
+            ZiplineConfig.rotatePulleyWithPlayer = opt.value;
+            ZiplineConfig.save();
+        });
+
         OptionBoolean realisticPhysics = new OptionBoolean(gs, "bta_zipline.realisticPhysics", ZiplineConfig.realisticPhysics);
         realisticPhysics.addCallback(opt -> {
             ZiplineConfig.realisticPhysics = opt.value;
@@ -161,6 +179,8 @@ public final class ZiplineOptions {
                     .withComponent(new BooleanOptionComponent(impactDamage))
                     .withComponent(new BooleanOptionComponent(pulleyDurability))
                     .withComponent(new ToggleableOptionComponent<>(maxParkedCargo))
+                    .withComponent(new ToggleableOptionComponent<>(stopMode))
+                    .withComponent(new BooleanOptionComponent(rotatePulleyWithPlayer))
             )
             .withComponent(
                 new OptionsCategory("options.bta_zipline.category.physics")
