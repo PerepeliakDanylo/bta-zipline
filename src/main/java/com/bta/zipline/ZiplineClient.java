@@ -4,6 +4,7 @@ import com.bta.zipline.client.ZiplineOptions;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.options.data.OptionsPages;
 import net.minecraft.client.render.texture.stitcher.TextureRegistry;
 import net.minecraft.client.sound.SoundRepository;
@@ -15,6 +16,12 @@ public class ZiplineClient implements ClientModInitializer, ClientStartEntrypoin
     @Override
     public void onInitializeClient() {
         SoundRepository.registerNamespace(ZiplineMod.MOD_ID);
+        ZiplineMod.localSoundPlayer = (sound, category, volume, pitch) -> {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (mc != null && mc.sndManager != null) {
+                mc.sndManager.playSound(sound, category, volume, pitch);
+            }
+        };
         ZiplineMod.LOGGER.info("BTA Zipline client sound namespace registered.");
     }
 

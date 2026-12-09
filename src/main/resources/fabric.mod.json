@@ -3,7 +3,7 @@
   "id": "bta_zipline",
   "version": "${version}",
   "name": "BTA Zipline",
-  "description": "Adds 6-directional Zipline Anchors, braided cables, and a handlebar Pulley for smooth momentum-based zipline travel in Better Than Adventure!",
+  "description": "Ziplines for Better Than Adventure!: 6-directional anchors, tensionable cables, riding, reinforced and double pulleys, cargo lines for chests and items, and a Zipline Magnet to move pulleys from a distance.",
   "authors": [
     "Redzi_"
   ],
@@ -44,6 +44,9 @@
       "com.bta.zipline.client.ZiplineModMenu"
     ]
   },
+  "mixins": [
+    "bta_zipline.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=${fabricloader}",
     "halplibe": ">=${halplibe}",

@@ -10,16 +10,38 @@ item.bta_zipline.zipline.pulley.desc=ПКМ по якорю чи тросу дл
 item.bta_zipline.zipline.pulley_reinforced.name=Посилений ролик зіплайна
 item.bta_zipline.zipline.pulley_reinforced.desc=Сталево-золотий вічний ролик із бонусом +12% до швидкості та нульовим зносом для поїздок і вантажів.
 
+item.bta_zipline.zipline.pulley_double.name=Подвійний ролик зіплайна
+item.bta_zipline.zipline.pulley_double.desc=Двогачковий ролик для двох предметів/блоків, двох скринь (ПКМ об'єднує у велику; Shift + ПКМ залишає окремі), чи поїздки з вантажем.
+
+item.bta_zipline.zipline.pulley_double_reinforced.name=Посилений подвійний ролик зіплайна
+item.bta_zipline.zipline.pulley_double_reinforced.desc=Сталево-золотий вічний двогачковий ролик (+12% швидкості, без зносу) для подвійних вантажів, скринь або поїздок із вантажем.
+
 item.bta_zipline.zipline.wrench.name=Ключ натягу троса
 item.bta_zipline.zipline.wrench.desc=ПКМ по якорю (чи боці троса), щоб сильніше натягнути трос, або Shift + ПКМ, щоб послабити.
 
+item.bta_zipline.zipline.magnet.name=Магніт для роликів
+item.bta_zipline.zipline.magnet.desc=ПКМ перемикає Притягування/Відштовхування. Натисніть клавішу тяги (B) — ролик переставиться на одне місце в черзі або вирушить із краю черги; утримуйте — плавний рух (до 29 блоків).
+
+item.bta_zipline.bundle.torch.name=В'язка смолоскипів (4)
+item.bta_zipline.bundle.torch.desc=Зв'язка з 4 смолоскипів (крафтиться з 4 і розбирається назад на 4). Зручно підвішується на вантажний ролик.
+
+item.bta_zipline.bundle.redstone_torch.name=В'язка червоних смолоскипів (4)
+item.bta_zipline.bundle.redstone_torch.desc=Зв'язка з 4 редстоунових смолоскипів (крафт 4⇄1). Зручно підвішується на вантажний ролик.
+
+item.bta_zipline.bundle.stick.name=В'язка палиць (4)
+item.bta_zipline.bundle.stick.desc=Зв'язка з 4 палиць (крафтиться з 4 і розбирається назад на 4). Зручно підвішується на вантажний ролик.
+
 container.bta_zipline.cargo_chest.name=Вантажна скриня зіплайна
+container.bta_zipline.cargo_double_chest.name=Велика вантажна скриня зіплайна
+
+key.bta_zipline.pull=Магніт: притягнути / відштовхнути
 
 subtitles.bta_zipline.attach=Ролик зіплайна зачепився
 subtitles.bta_zipline.detach=Ролик зіплайна відчепився
 subtitles.bta_zipline.link=Трос зіплайна натягнуто
 subtitles.bta_zipline.ride=Ролик зіплайна котиться по тросу
 subtitles.bta_zipline.wrench=Ключ натягу клацає
+subtitles.bta_zipline.magnet=Магніт перемикає полярність
 
 message.bta_zipline.start_anchor=Обрано перший якір (%d, %d, %d). Натисніть ПКМ по іншому якорю, щоб з'єднати.
 message.bta_zipline.linked=Трос зіплайна натягнуто (%d блоків).
@@ -38,19 +60,29 @@ message.bta_zipline.tension.1=Звичайний
 message.bta_zipline.tension.2=Натягнутий
 message.bta_zipline.tension.3=Тугий
 message.bta_zipline.tension_set=Натяг троса змінено: %s (%s до швидкості)
-message.bta_zipline.tension_set_nosag=Натяг троса змінено: %s (%s до швидкості; Провисання вимкнено в налаштуваннях)
+message.bta_zipline.tension_set_nosag=Натяг троса: %s (впливає лише на швидкість %s — візуальне провисання вимк. у налаштуваннях)
 message.bta_zipline.tension_all_set=Натяг %d тросів змінено: %s (%s до швидкості)
-message.bta_zipline.tension_all_set_nosag=Натяг %d тросів змінено: %s (%s до швидкості; Провисання вимкнено в налаштуваннях)
+message.bta_zipline.tension_all_set_nosag=Натяг %d тросів: %s (впливає лише на швидкість %s — візуальне провисання вимк. у налаштуваннях)
 message.bta_zipline.tension_max=Трос уже натягнуто на максимум.
 message.bta_zipline.tension_min=Трос уже максимально послаблений.
 
-message.bta_zipline.cargo_placed=Вантажний ролик закріплено (%d/%d). Порожня рука — сісти, або ПКМ скринею/рюкзаком/предметом.
+message.bta_zipline.magnet_attract=Режим магніту: Притягування
+message.bta_zipline.magnet_repel=Режим магніту: Відштовхування
+
+message.bta_zipline.cargo_placed=Вантажний ролик закріплено (%d/%d). Порожня рука — сісти, або ПКМ скринею/предметом.
 message.bta_zipline.cargo_full=На цьому кінці троса вже максимум припаркованих роликів.
-message.bta_zipline.cargo_chest_attached=Міні-скриню закріплено! ПКМ — відкрити, або Shift + подвійний ПКМ — відправити.
+message.bta_zipline.cargo_cable_full=На цьому тросі вже максимальна кількість вантажних роликів (%d).
+message.bta_zipline.cargo_chest_attached=Скриню закріплено! ПКМ — відкрити, або Shift + подвійний ПКМ — відправити.
 message.bta_zipline.cargo_item_attached=Вантаж закріплено! Shift + подвійний ПКМ — відправити, або ПКМ — забрати.
+message.bta_zipline.cargo_lantern_3d=3D-ліхтар зі світлячками підвішено! Shift + подвійний ПКМ — відправити, або ПКМ — забрати.
+message.bta_zipline.cargo_slab_doubled=Плитки об'єднано в цілий блок! ПКМ — забрати обидві, або Shift + подвійний ПКМ — відправити.
+message.bta_zipline.cargo_layer_disallowed=Сипучі шари, порошок, насіння, нитку чи пір'я не можна кріпити на ролик.
 message.bta_zipline.cargo_caught=Вантаж перехоплено з троса!
 message.bta_zipline.cargo_arm=Натисніть Shift + ПКМ ще раз, щоб відправити вантаж!
 message.bta_zipline.cargo_launched=Вантажний ролик відправлено!
+message.bta_zipline.derailed=Ролик зірвався з троса!
+message.bta_zipline.pulley_broke=Ролик зіплайна зносився та зламався!
+message.bta_zipline.wrench_broke=Ключ натягу троса зносився та зламався!
 
 options.bta_zipline.title=BTA Zipline
 options.bta_zipline.category.general=Звук та інтерфейс
@@ -64,12 +96,46 @@ options.bta_zipline.allowHandSlide=Спуск голими руками
 options.bta_zipline.handSlideDamage=Опік рук без ролика
 options.bta_zipline.impactDamage=Урон при врізанні в блоки
 options.bta_zipline.pulleyDurability=Зношування ролика
-options.bta_zipline.maxParkedCargo=Макс. вантажних роликів на тросі
+options.bta_zipline.wrenchDurability=Зношування ключа натягу
+options.bta_zipline.maxParkedCargo=Макс. роликів на кінці троса
+options.bta_zipline.maxTotalCargoPerCable=Макс. роликів на весь трос
+options.bta_zipline.allowStackedCargo=Складування вантажів у стопку
+options.bta_zipline.maxCargoItemStack=Макс. предметів на один ролик
+options.bta_zipline.cargoArrivalMode=Прибуття вантажу в чергу
+options.bta_zipline.cargoArrivalMode.0=У чергу
+options.bta_zipline.cargoArrivalMode.1=До якоря
+options.bta_zipline.riderArrivalMode=Прибуття гравця до черги
+options.bta_zipline.riderArrivalMode.0=До якоря
+options.bta_zipline.riderArrivalMode.1=Перед чергою
+options.bta_zipline.mountStartMode=Старт поїздки
+options.bta_zipline.mountStartMode.0=Автостарт
+options.bta_zipline.mountStartMode.1=Чекати W/S
+options.bta_zipline.riderEndAction=У кінці троса
+options.bta_zipline.riderEndAction.0=Злізти
+options.bta_zipline.riderEndAction.1=Зупинитися
+options.bta_zipline.trolleySidestep=Обгін роликів із відхиленням
+options.bta_zipline.derailChance=Шанс зриву ролика з троса
+options.bta_zipline.derailChance.0=Вимкнено
+options.bta_zipline.derailChance.1=Рідкісний
+options.bta_zipline.derailChance.2=Помірний
+options.bta_zipline.derailChance.3=Високий
+options.bta_zipline.derailDropsPulley=Викидати ролик при зриві
+options.bta_zipline.derailAffectsCargo=Зрив вантажних роликів
 options.bta_zipline.stopMode=Зупинка на тросі
 options.bta_zipline.stopMode.0=Вимкнено
-options.bta_zipline.stopMode.1=Лише на пологих
+options.bta_zipline.stopMode.1=На пологих
 options.bta_zipline.stopMode.2=Завжди
+options.bta_zipline.stoppedRiderDismount=Злазіння після зупинки
+options.bta_zipline.stoppedRiderDismount.0=До кінця
+options.bta_zipline.stoppedRiderDismount.1=На місці
+options.bta_zipline.pullPassingMode=Обхід роликів при тязі
+options.bta_zipline.pullPassingMode.0=Обгін
+options.bta_zipline.pullPassingMode.1=Штовхати
+options.bta_zipline.pulleyReleaseMode=Після відпускання магніту
+options.bta_zipline.pulleyReleaseMode.0=У чергу
+options.bta_zipline.pulleyReleaseMode.1=На місці
 options.bta_zipline.rotatePulleyWithPlayer=Поворот ролика за гравцем
+options.bta_zipline.showRiderHands=Руки гравця на ролику
 options.bta_zipline.realisticPhysics=Реалістична інерція схилу
 options.bta_zipline.fourSideAnchors=4 сторони кріплення на якорі
 options.bta_zipline.maxLinksPerAnchor=Макс. тросів (режим центру)

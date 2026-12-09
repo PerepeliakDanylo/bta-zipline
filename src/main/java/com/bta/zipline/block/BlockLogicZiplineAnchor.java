@@ -4,9 +4,12 @@ import com.bta.zipline.ZiplineChat;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.ZiplineOffhandHelper;
+import com.bta.zipline.ZiplineOffhandHelper.HandPick;
 import com.bta.zipline.ZiplineRideHelper;
 import com.bta.zipline.block.TileEntityZiplineAnchor.AnchorLink;
 import com.bta.zipline.entity.EntityZiplineCargo;
+import com.bta.zipline.item.ItemZiplinePulley;
 import net.minecraft.core.block.Block;
 import net.minecraft.core.block.BlockLogic;
 import net.minecraft.core.block.entity.TileEntity;
@@ -93,9 +96,10 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
             return false;
         }
 
-        // Let ItemZiplineCable and ItemZiplineWrench handle linking and tensioning
-        ItemStack held = player.getHeldItem();
-        if (held != null && (held.getItem() == ZiplineMod.ZIPLINE_CABLE || held.getItem() == ZiplineMod.ZIPLINE_WRENCH)) {
+        // Let ItemZiplineCable and ItemZiplineWrench handle linking and tensioning (from main hand or prioritized offhand)
+        HandPick active = ZiplineOffhandHelper.getActiveHandItem(player);
+        ItemStack activeStack = active.stack;
+        if (activeStack != null && (activeStack.getItem() == ZiplineMod.ZIPLINE_CABLE || activeStack.getItem() == ZiplineMod.ZIPLINE_WRENCH)) {
             return false;
         }
 
@@ -109,8 +113,9 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
         }
         TileEntityZiplineAnchor anchor = (TileEntityZiplineAnchor) te;
 
-        boolean holdingPulley = ZiplineRideHelper.isHoldingPulley(player);
-        boolean reinforcedPulley = ZiplineRideHelper.isHoldingReinforcedPulley(player);
+        boolean holdingPulley = activeStack != null && activeStack.getItem() instanceof ItemZiplinePulley;
+        boolean reinforcedPulley = holdingPulley && ((ItemZiplinePulley) activeStack.getItem()).isReinforced();
+        boolean doublePulley = holdingPulley && ((ItemZiplinePulley) activeStack.getItem()).isDoubleCarrier();
 
         if (player.isSneaking()) {
             if (holdingPulley) {
@@ -125,16 +130,20 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
                 }
                 int slotA = anchor.getEffectiveSlot(target);
                 int slotB = anchor.getPartnerSlot(target.x, target.y, target.z, x, y, z);
-                int dmg = (!reinforcedPulley && held != null) ? held.getMetadata() : 0;
+                int dmg = !reinforcedPulley ? activeStack.getMetadata() : 0;
                 boolean placed = EntityZiplineCargo.parkNewPulley(
                     world, player,
                     x, y, z,
                     target.x, target.y, target.z,
                     slotA, slotB, target.tension,
-                    reinforcedPulley, dmg
+                    reinforcedPulley, doublePulley, dmg
                 );
-                if (placed && player.gamemode.consumeBlocks() && held != null) {
-                    held.consumeItem(player);
+                if (placed && player.gamemode.consumeBlocks()) {
+                    if (active.fromOffhand) {
+                        ZiplineOffhandHelper.clearHandSlot(player, true, -1);
+                    } else {
+                        activeStack.consumeItem(player);
+                    }
                 }
                 return true;
             }
@@ -182,12 +191,16 @@ public class BlockLogicZiplineAnchor extends BlockLogic {
         }
         int slotA = anchor.getEffectiveSlot(target);
         int slotB = anchor.getPartnerSlot(target.x, target.y, target.z, x, y, z);
+        int mainSlot = player.inventory != null ? player.inventory.getCurrentItemIndex() : -1;
         return ZiplineRideHelper.startRide(
             world, player,
             x, y, z,
             target.x, target.y, target.z,
             slotA, slotB, target.tension,
-            0.02, holdingPulley, reinforcedPulley, false, 0
+            0.02, holdingPulley, reinforcedPulley, doublePulley, false, 0,
+            holdingPulley ? activeStack : null,
+            active.fromOffhand,
+            mainSlot
         );
     }
 

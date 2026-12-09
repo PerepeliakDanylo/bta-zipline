@@ -37,9 +37,25 @@ public class ZiplineConfig {
     public static boolean handSlideDamage = true;
     public static boolean impactDamage = false;
     public static boolean pulleyDurability = false;
+    public static boolean wrenchDurability = false;
     public static int maxParkedCargo = 3;
+    public static int maxTotalCargoPerCable = 6;
+    public static boolean allowStackedCargo = true;
+    public static int maxCargoItemStack = 64;
+    public static boolean trolleySidestep = true;
+    public static int derailChance = 0; // 0 = Off, 1 = Rare, 2 = Moderate, 3 = Risky
+    public static boolean derailDropsPulley = true;
+    public static boolean derailAffectsCargo = false;
     public static int stopMode = 1; // 0 = Never, 1 = Gentle Slopes Only, 2 = Always
     public static boolean rotatePulleyWithPlayer = true;
+    public static boolean showRiderHands = true;
+    public static int riderEndAction = 0; // 0 = Auto-Dismount, 1 = Stop at End
+    public static int mountStartMode = 0; // 0 = Auto-Start, 1 = Hold Still
+    public static int stoppedRiderDismount = 1; // 0 = Coast, 1 = Stay
+    public static int cargoArrivalMode = 0; // 0 = Join Queue, 1 = Pass to Anchor
+    public static int riderArrivalMode = 0; // 0 = Pass to Anchor, 1 = Stop at Queue
+    public static int pullPassingMode = 0; // 0 = Pass Through, 1 = Push Along
+    public static int pulleyReleaseMode = 0; // 0 = Snap to Queue, 1 = Stop Anywhere
 
     // Physics
     public static boolean realisticPhysics = true;
@@ -66,9 +82,25 @@ public class ZiplineConfig {
             .addEntry("handSlideDamage", handSlideDamage)
             .addEntry("impactDamage", impactDamage)
             .addEntry("pulleyDurability", pulleyDurability)
+            .addEntry("wrenchDurability", wrenchDurability)
             .addEntry("maxParkedCargo", maxParkedCargo)
+            .addEntry("maxTotalCargoPerCable", maxTotalCargoPerCable)
+            .addEntry("allowStackedCargo", allowStackedCargo)
+            .addEntry("maxCargoItemStack", maxCargoItemStack)
+            .addEntry("trolleySidestep", trolleySidestep)
+            .addEntry("derailChance", derailChance)
+            .addEntry("derailDropsPulley", derailDropsPulley)
+            .addEntry("derailAffectsCargo", derailAffectsCargo)
             .addEntry("stopMode", stopMode)
-            .addEntry("rotatePulleyWithPlayer", rotatePulleyWithPlayer);
+            .addEntry("mountStartMode", mountStartMode)
+            .addEntry("riderEndAction", riderEndAction)
+            .addEntry("stoppedRiderDismount", stoppedRiderDismount)
+            .addEntry("cargoArrivalMode", cargoArrivalMode)
+            .addEntry("riderArrivalMode", riderArrivalMode)
+            .addEntry("pullPassingMode", pullPassingMode)
+            .addEntry("pulleyReleaseMode", pulleyReleaseMode)
+            .addEntry("rotatePulleyWithPlayer", rotatePulleyWithPlayer)
+            .addEntry("showRiderHands", showRiderHands);
         props.addCategory(CAT_PHYSICS)
             .addEntry("realisticPhysics", realisticPhysics)
             .addEntry("fourSideAnchors", fourSideAnchors)
@@ -108,17 +140,33 @@ public class ZiplineConfig {
         handSlideDamage = getBoolean(CAT_GAMEPLAY + ".handSlideDamage", true);
         impactDamage = getBoolean(CAT_GAMEPLAY + ".impactDamage", false);
         pulleyDurability = getBoolean(CAT_GAMEPLAY + ".pulleyDurability", false);
+        wrenchDurability = getBoolean(CAT_GAMEPLAY + ".wrenchDurability", false);
         maxParkedCargo = Math.max(1, Math.min(5, getInt(CAT_GAMEPLAY + ".maxParkedCargo", 3)));
+        maxTotalCargoPerCable = Math.max(1, Math.min(12, getInt(CAT_GAMEPLAY + ".maxTotalCargoPerCable", 6)));
+        allowStackedCargo = getBoolean(CAT_GAMEPLAY + ".allowStackedCargo", true);
+        maxCargoItemStack = Math.max(1, Math.min(64, getInt(CAT_GAMEPLAY + ".maxCargoItemStack", 64)));
+        trolleySidestep = getBoolean(CAT_GAMEPLAY + ".trolleySidestep", true);
+        derailChance = Math.max(0, Math.min(3, getInt(CAT_GAMEPLAY + ".derailChance", 0)));
+        derailDropsPulley = getBoolean(CAT_GAMEPLAY + ".derailDropsPulley", true);
+        derailAffectsCargo = getBoolean(CAT_GAMEPLAY + ".derailAffectsCargo", false);
         stopMode = Math.max(0, Math.min(2, getInt(CAT_GAMEPLAY + ".stopMode", 1)));
+        mountStartMode = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".mountStartMode", 0)));
+        riderEndAction = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".riderEndAction", 0)));
+        stoppedRiderDismount = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".stoppedRiderDismount", 1)));
+        cargoArrivalMode = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".cargoArrivalMode", 0)));
+        riderArrivalMode = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".riderArrivalMode", 0)));
+        pullPassingMode = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".pullPassingMode", 0)));
+        pulleyReleaseMode = Math.max(0, Math.min(1, getInt(CAT_GAMEPLAY + ".pulleyReleaseMode", 0)));
         rotatePulleyWithPlayer = getBoolean(CAT_GAMEPLAY + ".rotatePulleyWithPlayer", true);
+        showRiderHands = getBoolean(CAT_GAMEPLAY + ".showRiderHands", true);
 
         realisticPhysics = getBoolean(CAT_PHYSICS + ".realisticPhysics", true);
         fourSideAnchors = getBoolean(CAT_PHYSICS + ".fourSideAnchors", true);
-        maxCableLength = Math.max(16, Math.min(256, getInt(CAT_PHYSICS + ".maxCableLength", 96)));
+        maxCableLength = Math.max(16, Math.min(124, getInt(CAT_PHYSICS + ".maxCableLength", 96)));
         minSpeed = Math.max(0.10, Math.min(0.60, getDouble(CAT_PHYSICS + ".minSpeed", 0.28)));
-        maxSpeed = Math.max(0.45, Math.min(1.60, getDouble(CAT_PHYSICS + ".maxSpeed", 0.95)));
+        maxSpeed = Math.max(Math.max(0.50, minSpeed), Math.min(1.50, getDouble(CAT_PHYSICS + ".maxSpeed", 0.95)));
         gravityAccel = Math.max(0.01, Math.min(0.15, getDouble(CAT_PHYSICS + ".gravityAccel", 0.045)));
-        cableSagFactor = Math.max(0.0, Math.min(0.10, getDouble(CAT_PHYSICS + ".cableSagFactor", 0.035)));
+        cableSagFactor = Math.max(0.0, Math.min(0.07, getDouble(CAT_PHYSICS + ".cableSagFactor", 0.035)));
         maxLinksPerAnchor = Math.max(1, Math.min(12, getInt(CAT_PHYSICS + ".maxLinksPerAnchor", 6)));
     }
 
@@ -147,9 +195,25 @@ public class ZiplineConfig {
         sb.append("handSlideDamage = ").append(handSlideDamage).append('\n');
         sb.append("impactDamage = ").append(impactDamage).append('\n');
         sb.append("pulleyDurability = ").append(pulleyDurability).append('\n');
+        sb.append("wrenchDurability = ").append(wrenchDurability).append('\n');
         sb.append("maxParkedCargo = ").append(maxParkedCargo).append('\n');
+        sb.append("maxTotalCargoPerCable = ").append(maxTotalCargoPerCable).append('\n');
+        sb.append("allowStackedCargo = ").append(allowStackedCargo).append('\n');
+        sb.append("maxCargoItemStack = ").append(maxCargoItemStack).append('\n');
+        sb.append("trolleySidestep = ").append(trolleySidestep).append('\n');
+        sb.append("derailChance = ").append(derailChance).append('\n');
+        sb.append("derailDropsPulley = ").append(derailDropsPulley).append('\n');
+        sb.append("derailAffectsCargo = ").append(derailAffectsCargo).append('\n');
         sb.append("stopMode = ").append(stopMode).append('\n');
-        sb.append("rotatePulleyWithPlayer = ").append(rotatePulleyWithPlayer).append("\n\n");
+        sb.append("mountStartMode = ").append(mountStartMode).append('\n');
+        sb.append("riderEndAction = ").append(riderEndAction).append('\n');
+        sb.append("stoppedRiderDismount = ").append(stoppedRiderDismount).append('\n');
+        sb.append("cargoArrivalMode = ").append(cargoArrivalMode).append('\n');
+        sb.append("riderArrivalMode = ").append(riderArrivalMode).append('\n');
+        sb.append("pullPassingMode = ").append(pullPassingMode).append('\n');
+        sb.append("pulleyReleaseMode = ").append(pulleyReleaseMode).append('\n');
+        sb.append("rotatePulleyWithPlayer = ").append(rotatePulleyWithPlayer).append('\n');
+        sb.append("showRiderHands = ").append(showRiderHands).append("\n\n");
 
         sb.append("[physics]\n");
         sb.append("realisticPhysics = ").append(realisticPhysics).append('\n');

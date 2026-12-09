@@ -20,6 +20,12 @@ public final class ZiplineMath {
     private ZiplineMath() {
     }
 
+    public static int compareBlockPos(int ax, int ay, int az, int bx, int by, int bz) {
+        if (ax != bx) return Integer.compare(ax, bx);
+        if (ay != by) return Integer.compare(ay, by);
+        return Integer.compare(az, bz);
+    }
+
     public static int clampTension(int tension) {
         return Math.max(TENSION_SLACK, Math.min(TENSION_HIGH, tension));
     }

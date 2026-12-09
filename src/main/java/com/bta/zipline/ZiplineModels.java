@@ -10,6 +10,7 @@ import com.bta.zipline.entity.EntityZiplineTrolley;
 import net.minecraft.client.render.EntityRenderDispatcher;
 import net.minecraft.client.render.TileEntityRenderDispatcher;
 import net.minecraft.client.render.block.color.BlockColorDispatcher;
+import com.bta.zipline.client.ItemModelZiplineMagnet;
 import net.minecraft.client.render.block.model.BlockModelDispatcher;
 import net.minecraft.client.render.item.model.ItemModelDispatcher;
 import net.minecraft.client.render.item.model.ItemModelStandard;
@@ -39,6 +40,29 @@ public class ZiplineModels implements ModelEntrypoint {
         ModelHelper.setItemModel(ZiplineMod.ZIPLINE_WRENCH, () ->
             new ItemModelStandard(ZiplineMod.ZIPLINE_WRENCH, null)
                 .setIcon(ZiplineMod.MOD_ID + ":item/zipline_wrench")
+        );
+        ModelHelper.setItemModel(ZiplineMod.ZIPLINE_PULLEY_DOUBLE, () ->
+            new ItemModelStandard(ZiplineMod.ZIPLINE_PULLEY_DOUBLE, null)
+                .setIcon(ZiplineMod.MOD_ID + ":item/zipline_pulley_double")
+        );
+        ModelHelper.setItemModel(ZiplineMod.ZIPLINE_PULLEY_DOUBLE_REINFORCED, () ->
+            new ItemModelStandard(ZiplineMod.ZIPLINE_PULLEY_DOUBLE_REINFORCED, null)
+                .setIcon(ZiplineMod.MOD_ID + ":item/zipline_pulley_double_reinforced")
+        );
+        ModelHelper.setItemModel(ZiplineMod.ZIPLINE_MAGNET, () ->
+            new ItemModelZiplineMagnet(ZiplineMod.ZIPLINE_MAGNET)
+        );
+        ModelHelper.setItemModel(ZiplineMod.BUNDLE_TORCH, () ->
+            new ItemModelStandard(ZiplineMod.BUNDLE_TORCH, null)
+                .setIcon(ZiplineMod.MOD_ID + ":item/bundle_torch")
+        );
+        ModelHelper.setItemModel(ZiplineMod.BUNDLE_REDSTONE_TORCH, () ->
+            new ItemModelStandard(ZiplineMod.BUNDLE_REDSTONE_TORCH, null)
+                .setIcon(ZiplineMod.MOD_ID + ":item/bundle_redstone_torch")
+        );
+        ModelHelper.setItemModel(ZiplineMod.BUNDLE_STICK, () ->
+            new ItemModelStandard(ZiplineMod.BUNDLE_STICK, null)
+                .setIcon(ZiplineMod.MOD_ID + ":item/bundle_stick")
         );
     }
 

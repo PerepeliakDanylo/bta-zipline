@@ -4,8 +4,11 @@ import com.bta.zipline.ZiplineChat;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.ZiplineOffhandHelper;
 import com.bta.zipline.block.TileEntityZiplineAnchor;
 import com.bta.zipline.block.TileEntityZiplineAnchor.AnchorLink;
+import com.bta.zipline.entity.EntityZiplineCargo;
+import com.bta.zipline.entity.EntityZiplineTrolley;
 import net.minecraft.core.block.entity.TileEntity;
 import net.minecraft.core.entity.player.Player;
 import net.minecraft.core.item.Item;
@@ -23,6 +26,7 @@ public class ItemZiplineWrench extends Item {
     public ItemZiplineWrench(String name, String namespaceId, int id) {
         super(name, namespaceId, id);
         setMaxStackSize(1);
+        setMaxDamage(128);
     }
 
     @Override
@@ -78,6 +82,7 @@ public class ItemZiplineWrench extends Item {
             }
             applyTension(world, anchor, x, y, z, singleTarget, nextTension);
             playWrenchEffects(world, x, y, z, nextTension);
+            applyWrenchWear(stack, player, world, x, y, z);
             String tName = I18n.getInstance().translateKey("message.bta_zipline.tension." + nextTension);
             String speedStr = formatSpeedPct(nextTension);
             if (ZiplineConfig.cableSagFactor <= 0.0001) {
@@ -110,6 +115,7 @@ public class ItemZiplineWrench extends Item {
         }
 
         playWrenchEffects(world, x, y, z, lastNewTension);
+        applyWrenchWear(stack, player, world, x, y, z);
         String tName = I18n.getInstance().translateKey("message.bta_zipline.tension." + lastNewTension);
         String speedStr = formatSpeedPct(lastNewTension);
         if (ZiplineConfig.cableSagFactor <= 0.0001) {
@@ -142,6 +148,8 @@ public class ItemZiplineWrench extends Item {
                 world.markBlockNeedsUpdate(link.x, link.y, link.z);
             }
         }
+        EntityZiplineCargo.syncCableTension(world, ax, ay, az, link.x, link.y, link.z, newTension);
+        EntityZiplineTrolley.syncCableTension(world, ax, ay, az, link.x, link.y, link.z, newTension);
     }
 
     private static void playWrenchEffects(World world, int x, int y, int z, int tension) {
@@ -156,6 +164,32 @@ public class ItemZiplineWrench extends Item {
         }
         if (ZiplineConfig.particlesEnabled) {
             world.spawnParticle("smoke", x + 0.5, y + 0.72, z + 0.5, 0.0, 0.04, 0.0, 0);
+        }
+    }
+
+    private static void applyWrenchWear(ItemStack stack, Player player, World world, int x, int y, int z) {
+        if (!ZiplineConfig.wrenchDurability || stack == null || player == null || !player.gamemode.consumeBlocks()) {
+            return;
+        }
+        int newDmg = stack.getMetadata() + 1;
+        stack.setMetadata(newDmg);
+        if (newDmg >= stack.getMaxDamage()) {
+            ItemStack offhand = ZiplineOffhandHelper.getOffhandItem(player);
+            if (offhand == stack) {
+                ZiplineOffhandHelper.clearHandSlot(player, true, -1);
+            } else {
+                int slot = player.inventory != null ? player.inventory.getCurrentItemIndex() : -1;
+                ZiplineOffhandHelper.clearHandSlot(player, false, slot);
+            }
+            float vol = ZiplineConfig.getEffectiveVolume(0.7f);
+            if (vol > 0.001f) {
+                world.playSoundEffect(
+                    null, SoundCategory.ENTITY_SOUNDS,
+                    x + 0.5, y + 0.5, z + 0.5,
+                    "bta_zipline:zipline.detach", vol, 0.6f
+                );
+            }
+            ZiplineChat.sendTranslated(player, "message.bta_zipline.wrench_broke");
         }
     }
 }

@@ -4,6 +4,7 @@ import com.bta.zipline.ZiplineChat;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.ZiplineOffhandHelper;
 import com.bta.zipline.ZiplineRideHelper;
 import com.bta.zipline.block.BlockLogicZiplineAnchor;
 import com.bta.zipline.block.TileEntityZiplineAnchor;
@@ -20,20 +21,30 @@ import net.minecraft.core.world.World;
 
 public class ItemZiplinePulley extends Item {
     private final boolean reinforced;
+    private final boolean doubleCarrier;
 
     public ItemZiplinePulley(String name, String namespaceId, int id) {
-        this(name, namespaceId, id, false);
+        this(name, namespaceId, id, false, false);
     }
 
     public ItemZiplinePulley(String name, String namespaceId, int id, boolean reinforced) {
+        this(name, namespaceId, id, reinforced, false);
+    }
+
+    public ItemZiplinePulley(String name, String namespaceId, int id, boolean reinforced, boolean doubleCarrier) {
         super(name, namespaceId, id);
         this.reinforced = reinforced;
+        this.doubleCarrier = doubleCarrier;
         setMaxStackSize(1);
         setMaxDamage(reinforced ? 0 : 256);
     }
 
     public boolean isReinforced() {
         return this.reinforced;
+    }
+
+    public boolean isDoubleCarrier() {
+        return this.doubleCarrier;
     }
 
     @Override
@@ -72,10 +83,15 @@ public class ItemZiplinePulley extends Item {
             x, y, z,
             target.x, target.y, target.z,
             slotA, slotB, target.tension,
-            this.reinforced, damage
+            this.reinforced, this.doubleCarrier, damage
         );
         if (placed && player.gamemode.consumeBlocks() && stack != null) {
-            stack.consumeItem(player);
+            ItemStack offhand = ZiplineOffhandHelper.getOffhandItem(player);
+            if (offhand == stack) {
+                ZiplineOffhandHelper.clearHandSlot(player, true, -1);
+            } else {
+                stack.consumeItem(player);
+            }
         }
         return true;
     }
@@ -123,7 +139,7 @@ public class ItemZiplinePulley extends Item {
 
             for (AnchorLink link : anchor.getLinks()) {
                 int ox = link.x, oy = link.y, oz = link.z;
-                if (world.isBlockLoaded(ox, oy, oz) && comparePos(anchor.x, anchor.y, anchor.z, ox, oy, oz) > 0) {
+                if (world.isBlockLoaded(ox, oy, oz) && ZiplineMath.compareBlockPos(anchor.x, anchor.y, anchor.z, ox, oy, oz) > 0) {
                     continue;
                 }
                 int slotA = anchor.getEffectiveSlot(link);
@@ -131,7 +147,6 @@ public class ItemZiplinePulley extends Item {
                 double[] a = ZiplineMath.attachPoint(world, anchor.x, anchor.y, anchor.z, slotA);
                 double[] b = ZiplineMath.attachPoint(world, ox, oy, oz, slotB);
 
-                // Fast 3D bounding-box check before ray sampling
                 if (Math.max(a[0], b[0]) < rayMinX || Math.min(a[0], b[0]) > rayMaxX) continue;
                 if (Math.max(a[2], b[2]) < rayMinZ || Math.min(a[2], b[2]) > rayMaxZ) continue;
                 if (Math.max(a[1], b[1]) < rayMinY || Math.min(a[1], b[1]) - 3.0 > rayMaxY) continue;
@@ -162,22 +177,18 @@ public class ItemZiplinePulley extends Item {
         }
 
         if (found) {
+            boolean fromOffhand = (stack != null && stack == ZiplineOffhandHelper.getOffhandItem(player));
+            int mainSlot = player.inventory != null ? player.inventory.getCurrentItemIndex() : -1;
             double[] a = ZiplineMath.attachPoint(world, bestAX, bestAY, bestAZ, bestSlotA);
             double[] b = ZiplineMath.attachPoint(world, bestBX, bestBY, bestBZ, bestSlotB);
             double[] tangent = ZiplineMath.getTangent(a[0], a[1], a[2], b[0], b[1], b[2], bestTension, bestT);
             double dot = tangent[0] * look.x + tangent[1] * look.y + tangent[2] * look.z;
             if (dot < 0.0) {
-                ZiplineRideHelper.startRide(world, player, bestBX, bestBY, bestBZ, bestAX, bestAY, bestAZ, bestSlotB, bestSlotA, bestTension, 1.0 - bestT, true, this.reinforced, false, 0);
+                ZiplineRideHelper.startRide(world, player, bestBX, bestBY, bestBZ, bestAX, bestAY, bestAZ, bestSlotB, bestSlotA, bestTension, 1.0 - bestT, true, this.reinforced, this.doubleCarrier, false, 0, stack, fromOffhand, mainSlot);
             } else {
-                ZiplineRideHelper.startRide(world, player, bestAX, bestAY, bestAZ, bestBX, bestBY, bestBZ, bestSlotA, bestSlotB, bestTension, bestT, true, this.reinforced, false, 0);
+                ZiplineRideHelper.startRide(world, player, bestAX, bestAY, bestAZ, bestBX, bestBY, bestBZ, bestSlotA, bestSlotB, bestTension, bestT, true, this.reinforced, this.doubleCarrier, false, 0, stack, fromOffhand, mainSlot);
             }
         }
         return stack;
-    }
-
-    private static int comparePos(int ax, int ay, int az, int bx, int by, int bz) {
-        if (ax != bx) return Integer.compare(ax, bx);
-        if (ay != by) return Integer.compare(ay, by);
-        return Integer.compare(az, bz);
     }
 }

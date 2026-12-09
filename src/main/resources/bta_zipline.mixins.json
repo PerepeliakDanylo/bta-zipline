@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "com.bta.zipline.mixin",
+	"compatibilityLevel": "JAVA_${java}",
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"mixins": [
+		"EntityItemMixin"
+	],
+	"client": [
+		"client.GameSettingsMixin",
+		"client.ItemRendererMixin",
+		"client.MinecraftTickMixin"
+	]
+}

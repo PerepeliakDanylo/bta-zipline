@@ -4,6 +4,7 @@ import com.bta.zipline.ZiplineChat;
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.ZiplineOffhandHelper;
 import com.bta.zipline.block.TileEntityZiplineAnchor;
 import com.mojang.nbt.tags.CompoundTag;
 import net.minecraft.core.block.entity.TileEntity;
@@ -19,6 +20,7 @@ public class ItemZiplineCable extends Item {
     private static final String KEY_Y = "LinkY";
     private static final String KEY_Z = "LinkZ";
     private static final String KEY_SLOT = "LinkSlot";
+    private static final String KEY_DIM = "LinkDim";
 
     public ItemZiplineCable(String name, String namespaceId, int id) {
         super(name, namespaceId, id);
@@ -68,6 +70,7 @@ public class ItemZiplineCable extends Item {
             tag.putInt(KEY_Y, y);
             tag.putInt(KEY_Z, z);
             tag.putInt(KEY_SLOT, prefSlotA);
+            tag.putInt(KEY_DIM, world.dimension.id);
             float vol = ZiplineConfig.getEffectiveVolume(0.65f);
             if (vol > 0.001f) {
                 world.playSoundEffect(
@@ -84,6 +87,12 @@ public class ItemZiplineCable extends Item {
         int sy = tag.getInteger(KEY_Y);
         int sz = tag.getInteger(KEY_Z);
         int savedSlotA = tag.containsKey(KEY_SLOT) ? tag.getInteger(KEY_SLOT) : -1;
+
+        if (tag.containsKey(KEY_DIM) && tag.getInteger(KEY_DIM) != world.dimension.id) {
+            clearPendingLink(stack);
+            ZiplineChat.sendTranslated(player, "message.bta_zipline.missing_start");
+            return true;
+        }
 
         if (sx == x && sy == y && sz == z) {
             clearPendingLink(stack);
@@ -153,7 +162,12 @@ public class ItemZiplineCable extends Item {
 
         clearPendingLink(stack);
         if (player.gamemode.consumeBlocks()) {
-            stack.consumeItem(player);
+            boolean fromOffhand = (stack == ZiplineOffhandHelper.getOffhandItem(player));
+            int mainSlot = player.inventory != null ? player.inventory.getCurrentItemIndex() : -1;
+            stack.stackSize--;
+            if (stack.stackSize <= 0) {
+                ZiplineOffhandHelper.clearHandSlot(player, fromOffhand, mainSlot);
+            }
         }
 
         float vol = ZiplineConfig.getEffectiveVolume(0.8f);
@@ -193,6 +207,7 @@ public class ItemZiplineCable extends Item {
             tag.getValue().remove(KEY_Y);
             tag.getValue().remove(KEY_Z);
             tag.getValue().remove(KEY_SLOT);
+            tag.getValue().remove(KEY_DIM);
         }
     }
 }

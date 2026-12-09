@@ -28,5 +28,11 @@
     "sounds": [
       "zipline_wrench.ogg"
     ]
+  },
+  "zipline.magnet": {
+    "subtitle": "subtitles.bta_zipline.magnet",
+    "sounds": [
+      "zipline_magnet.ogg"
+    ]
   }
 }

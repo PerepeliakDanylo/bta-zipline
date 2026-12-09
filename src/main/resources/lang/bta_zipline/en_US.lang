@@ -10,16 +10,38 @@ item.bta_zipline.zipline.pulley.desc=Right-click an anchor or cable to glide (W/
 item.bta_zipline.zipline.pulley_reinforced.name=Reinforced Zipline Pulley
 item.bta_zipline.zipline.pulley_reinforced.desc=Steel-and-gold unbreakable pulley with +12% speed boost and zero durability wear, on rider or cargo lines.
 
+item.bta_zipline.zipline.pulley_double.name=Double Zipline Pulley
+item.bta_zipline.zipline.pulley_double.desc=Dual-hook pulley for two items, two chests (right-click merges a large chest; Sneak + right-click keeps separate), or riding with cargo.
+
+item.bta_zipline.zipline.pulley_double_reinforced.name=Reinforced Double Zipline Pulley
+item.bta_zipline.zipline.pulley_double_reinforced.desc=Steel-and-gold unbreakable dual-hook pulley (+12% speed boost, zero wear) for double cargo, chests, or riding with cargo.
+
 item.bta_zipline.zipline.wrench.name=Cable Tensioner
 item.bta_zipline.zipline.wrench.desc=Right-click a Zipline Anchor (or cable side) to tighten cables, or Sneak + right-click to loosen.
 
+item.bta_zipline.zipline.magnet.name=Zipline Magnet
+item.bta_zipline.zipline.magnet.desc=Right-click to switch Attract/Repel. Tap the pull key (default B) to move a pulley one place in its queue, or send it off from the queue end; hold to slide it smoothly (up to 29 blocks).
+
+item.bta_zipline.bundle.torch.name=Torch Bundle (4)
+item.bta_zipline.bundle.torch.desc=Bundle of 4 torches (crafted from 4 torches or unpacked back to 4). Suspends cleanly from zipline cargo pulleys.
+
+item.bta_zipline.bundle.redstone_torch.name=Redstone Torch Bundle (4)
+item.bta_zipline.bundle.redstone_torch.desc=Bundle of 4 redstone torches (crafted from 4 or unpacked back to 4). Suspends cleanly from zipline cargo pulleys.
+
+item.bta_zipline.bundle.stick.name=Stick Bundle (4)
+item.bta_zipline.bundle.stick.desc=Bundle of 4 sticks (crafted from 4 sticks or unpacked back to 4). Suspends cleanly from zipline cargo pulleys.
+
 container.bta_zipline.cargo_chest.name=Cargo Zipline Chest
+container.bta_zipline.cargo_double_chest.name=Large Cargo Zipline Chest
+
+key.bta_zipline.pull=Magnet Pull / Repel Pulley
 
 subtitles.bta_zipline.attach=Zipline pulley latches
 subtitles.bta_zipline.detach=Zipline pulley releases
 subtitles.bta_zipline.link=Zipline cable fastened
 subtitles.bta_zipline.ride=Zipline pulley whirrs
 subtitles.bta_zipline.wrench=Cable tensioner clicks
+subtitles.bta_zipline.magnet=Zipline magnet switches polarity
 
 message.bta_zipline.start_anchor=First anchor selected (%d, %d, %d). Right-click another Zipline Anchor to connect.
 message.bta_zipline.linked=Zipline cable connected (%d blocks).
@@ -38,19 +60,29 @@ message.bta_zipline.tension.1=Normal
 message.bta_zipline.tension.2=Taut
 message.bta_zipline.tension.3=High-Tension
 message.bta_zipline.tension_set=Cable tension set to: %s (%s speed)
-message.bta_zipline.tension_set_nosag=Cable tension set to: %s (%s speed; Cable Sag is Off in Options)
+message.bta_zipline.tension_set_nosag=Cable tension: %s (affects speed only: %s — visual sag is Off in Options)
 message.bta_zipline.tension_all_set=Adjusted %d cables to: %s (%s speed)
-message.bta_zipline.tension_all_set_nosag=Adjusted %d cables to: %s (%s speed; Cable Sag is Off in Options)
+message.bta_zipline.tension_all_set_nosag=Adjusted %d cables: %s (affects speed only: %s — visual sag is Off in Options)
 message.bta_zipline.tension_max=Cable is already at maximum tension.
 message.bta_zipline.tension_min=Cable is already at minimum tension.
 
-message.bta_zipline.cargo_placed=Cargo pulley parked (%d/%d). Right-click empty-handed to ride, or with chest/item/backpack to load.
+message.bta_zipline.magnet_attract=Magnet mode: Attract
+message.bta_zipline.magnet_repel=Magnet mode: Repel
+
+message.bta_zipline.cargo_placed=Cargo pulley parked (%d/%d). Right-click empty-handed to ride, or with chest/item to load.
 message.bta_zipline.cargo_full=This cable end already has the maximum parked cargo pulleys.
-message.bta_zipline.cargo_chest_attached=Mini-chest mounted! Right-click to open, or Sneak + double right-click to send.
+message.bta_zipline.cargo_cable_full=This cable already holds the maximum %d cargo pulleys.
+message.bta_zipline.cargo_chest_attached=Chest mounted! Right-click to open, or Sneak + double right-click to send.
 message.bta_zipline.cargo_item_attached=Cargo item mounted! Sneak + double right-click to send, or right-click to retrieve.
+message.bta_zipline.cargo_lantern_3d=3D firefly lantern hung! Sneak + double right-click to send, or right-click to retrieve.
+message.bta_zipline.cargo_slab_doubled=Combined into a double-slab block! Right-click to retrieve both slabs, or Sneak + double right-click to send.
+message.bta_zipline.cargo_layer_disallowed=Loose layers, powders, seeds, string, or feathers cannot be mounted on a cargo pulley.
 message.bta_zipline.cargo_caught=Caught cargo item from the zipline!
 message.bta_zipline.cargo_arm=Sneak + right-click once more to dispatch cargo!
 message.bta_zipline.cargo_launched=Cargo pulley dispatched!
+message.bta_zipline.derailed=Your zipline pulley slipped off the cable!
+message.bta_zipline.pulley_broke=Your zipline pulley wore out and snapped!
+message.bta_zipline.wrench_broke=Your cable tensioner wore out and snapped!
 
 options.bta_zipline.title=BTA Zipline
 options.bta_zipline.category.general=Audio & Interface
@@ -64,12 +96,46 @@ options.bta_zipline.allowHandSlide=Bare-Hand Sliding
 options.bta_zipline.handSlideDamage=Bare-Hand Rope Burn
 options.bta_zipline.impactDamage=Obstacle Impact Damage
 options.bta_zipline.pulleyDurability=Pulley Durability Wear
+options.bta_zipline.wrenchDurability=Tensioner Durability Wear
 options.bta_zipline.maxParkedCargo=Max Parked Cargo Slots
+options.bta_zipline.maxTotalCargoPerCable=Max Total Cargo Per Cable
+options.bta_zipline.allowStackedCargo=Allow Stacked Cargo Items
+options.bta_zipline.maxCargoItemStack=Max Items Per Cargo Pulley
+options.bta_zipline.cargoArrivalMode=Cargo Arrival at Queue
+options.bta_zipline.cargoArrivalMode.0=Join Queue
+options.bta_zipline.cargoArrivalMode.1=To Anchor
+options.bta_zipline.riderArrivalMode=Rider Arrival at Queue
+options.bta_zipline.riderArrivalMode.0=To Anchor
+options.bta_zipline.riderArrivalMode.1=Stop at Queue
+options.bta_zipline.mountStartMode=Ride Start
+options.bta_zipline.mountStartMode.0=Auto-Start
+options.bta_zipline.mountStartMode.1=Hold Still
+options.bta_zipline.riderEndAction=At Cable End
+options.bta_zipline.riderEndAction.0=Auto-Dismount
+options.bta_zipline.riderEndAction.1=Stop at End
+options.bta_zipline.trolleySidestep=Trolley Sidestep on Pass
+options.bta_zipline.derailChance=Accidental Derail Risk
+options.bta_zipline.derailChance.0=Off
+options.bta_zipline.derailChance.1=Rare
+options.bta_zipline.derailChance.2=Moderate
+options.bta_zipline.derailChance.3=Risky
+options.bta_zipline.derailDropsPulley=Drop Pulley on Derail
+options.bta_zipline.derailAffectsCargo=Cargo Can Derail
 options.bta_zipline.stopMode=Mid-Cable Stopping
 options.bta_zipline.stopMode.0=Never
-options.bta_zipline.stopMode.1=Gentle Slopes Only
+options.bta_zipline.stopMode.1=Gentle Slopes
 options.bta_zipline.stopMode.2=Always
+options.bta_zipline.stoppedRiderDismount=Dismounting While Stopped
+options.bta_zipline.stoppedRiderDismount.0=Coast to End
+options.bta_zipline.stoppedRiderDismount.1=Stay on Cable
+options.bta_zipline.pullPassingMode=Pull Passing Trolleys
+options.bta_zipline.pullPassingMode.0=Pass Through
+options.bta_zipline.pullPassingMode.1=Push Along
+options.bta_zipline.pulleyReleaseMode=After Releasing Magnet
+options.bta_zipline.pulleyReleaseMode.0=To Queue
+options.bta_zipline.pulleyReleaseMode.1=Stay Here
 options.bta_zipline.rotatePulleyWithPlayer=Rotate Pulley With Rider
+options.bta_zipline.showRiderHands=Show Rider Hands on Pulley
 options.bta_zipline.realisticPhysics=Momentum Physics
 options.bta_zipline.fourSideAnchors=4-Side Anchor Slots
 options.bta_zipline.maxLinksPerAnchor=Max Cables (Hub Mode)

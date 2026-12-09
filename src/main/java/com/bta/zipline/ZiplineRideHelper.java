@@ -1,5 +1,7 @@
 package com.bta.zipline;
 
+import com.bta.zipline.ZiplineOffhandHelper.HandPick;
+import com.bta.zipline.entity.EntityZiplineCargo;
 import com.bta.zipline.entity.EntityZiplineTrolley;
 import com.bta.zipline.item.ItemZiplinePulley;
 import net.minecraft.core.entity.player.Player;
@@ -15,17 +17,26 @@ public final class ZiplineRideHelper {
         if (player == null) {
             return false;
         }
-        ItemStack held = player.getHeldItem();
-        return held != null && held.getItem() instanceof ItemZiplinePulley;
+        HandPick pick = ZiplineOffhandHelper.getActiveHandItem(player);
+        return pick.stack != null && pick.stack.getItem() instanceof ItemZiplinePulley;
     }
 
     public static boolean isHoldingReinforcedPulley(Player player) {
         if (player == null) {
             return false;
         }
-        ItemStack held = player.getHeldItem();
-        return held != null && held.getItem() instanceof ItemZiplinePulley
-            && ((ItemZiplinePulley) held.getItem()).isReinforced();
+        HandPick pick = ZiplineOffhandHelper.getActiveHandItem(player);
+        return pick.stack != null && pick.stack.getItem() instanceof ItemZiplinePulley
+            && ((ItemZiplinePulley) pick.stack.getItem()).isReinforced();
+    }
+
+    public static boolean isHoldingDoublePulley(Player player) {
+        if (player == null) {
+            return false;
+        }
+        HandPick pick = ZiplineOffhandHelper.getActiveHandItem(player);
+        return pick.stack != null && pick.stack.getItem() instanceof ItemZiplinePulley
+            && ((ItemZiplinePulley) pick.stack.getItem()).isDoubleCarrier();
     }
 
     public static boolean startRide(World world, Player player,
@@ -33,6 +44,8 @@ public final class ZiplineRideHelper {
                                     int endBX, int endBY, int endBZ,
                                     int slotA, int slotB, int tension,
                                     double initialProgress, boolean usingPulley) {
+        HandPick pick = usingPulley ? ZiplineOffhandHelper.getActiveHandItem(player) : new HandPick(null, false);
+        int mainSlot = (player != null && player.inventory != null) ? player.inventory.getCurrentItemIndex() : -1;
         return startRide(
             world, player,
             startBX, startBY, startBZ,
@@ -40,7 +53,10 @@ public final class ZiplineRideHelper {
             slotA, slotB, tension,
             initialProgress, usingPulley,
             usingPulley && isHoldingReinforcedPulley(player),
-            false, 0
+            usingPulley && isHoldingDoublePulley(player),
+            false, 0,
+            pick.stack, pick.fromOffhand, mainSlot,
+            EntityZiplineCargo.CARGO_EMPTY, null, null, false, false
         );
     }
 
@@ -51,6 +67,123 @@ public final class ZiplineRideHelper {
                                     double initialProgress, boolean usingPulley,
                                     boolean reinforced, boolean fromParkedCargo,
                                     int parkedPulleyDamage) {
+        return startRide(
+            world, player,
+            startBX, startBY, startBZ,
+            endBX, endBY, endBZ,
+            slotA, slotB, tension,
+            initialProgress, usingPulley, reinforced, false, fromParkedCargo, parkedPulleyDamage
+        );
+    }
+
+    public static boolean startRide(World world, Player player,
+                                    int startBX, int startBY, int startBZ,
+                                    int endBX, int endBY, int endBZ,
+                                    int slotA, int slotB, int tension,
+                                    double initialProgress, boolean usingPulley,
+                                    boolean reinforced, boolean doubleCarrier, boolean fromParkedCargo,
+                                    int parkedPulleyDamage) {
+        HandPick pick = (usingPulley && !fromParkedCargo) ? ZiplineOffhandHelper.getActiveHandItem(player) : new HandPick(null, false);
+        int mainSlot = (player != null && player.inventory != null) ? player.inventory.getCurrentItemIndex() : -1;
+        return startRide(
+            world, player,
+            startBX, startBY, startBZ,
+            endBX, endBY, endBZ,
+            slotA, slotB, tension,
+            initialProgress, usingPulley, reinforced, doubleCarrier, fromParkedCargo, parkedPulleyDamage,
+            pick.stack, pick.fromOffhand, mainSlot,
+            EntityZiplineCargo.CARGO_EMPTY, null, null, false, false
+        );
+    }
+
+    public static boolean startRide(World world, Player player,
+                                    int startBX, int startBY, int startBZ,
+                                    int endBX, int endBY, int endBZ,
+                                    int slotA, int slotB, int tension,
+                                    double initialProgress, boolean usingPulley,
+                                    boolean reinforced, boolean doubleCarrier, boolean fromParkedCargo,
+                                    int parkedPulleyDamage,
+                                    ItemStack sourcePulleyStack,
+                                    boolean fromOffhand,
+                                    int originMainSlot) {
+        return startRide(
+            world, player,
+            startBX, startBY, startBZ,
+            endBX, endBY, endBZ,
+            slotA, slotB, tension,
+            initialProgress, usingPulley, reinforced, doubleCarrier, fromParkedCargo, parkedPulleyDamage,
+            sourcePulleyStack, fromOffhand, originMainSlot,
+            EntityZiplineCargo.CARGO_EMPTY, null, null, false, false
+        );
+    }
+
+    public static boolean startRide(World world, Player player,
+                                    int startBX, int startBY, int startBZ,
+                                    int endBX, int endBY, int endBZ,
+                                    int slotA, int slotB, int tension,
+                                    double initialProgress, boolean usingPulley,
+                                    boolean reinforced, boolean doubleCarrier, boolean fromParkedCargo,
+                                    int parkedPulleyDamage,
+                                    ItemStack sourcePulleyStack,
+                                    boolean fromOffhand,
+                                    int originMainSlot,
+                                    int carriedCargoType,
+                                    ItemStack carriedDisplayStack,
+                                    ItemStack[] carriedChestItems,
+                                    boolean carriedOnRear) {
+        return startRide(
+            world, player,
+            startBX, startBY, startBZ,
+            endBX, endBY, endBZ,
+            slotA, slotB, tension,
+            initialProgress, usingPulley, reinforced, doubleCarrier, fromParkedCargo, parkedPulleyDamage,
+            sourcePulleyStack, fromOffhand, originMainSlot,
+            carriedCargoType, carriedDisplayStack, carriedChestItems, carriedOnRear, false
+        );
+    }
+
+    public static boolean startRide(World world, Player player,
+                                    int startBX, int startBY, int startBZ,
+                                    int endBX, int endBY, int endBZ,
+                                    int slotA, int slotB, int tension,
+                                    double initialProgress, boolean usingPulley,
+                                    boolean reinforced, boolean doubleCarrier, boolean fromParkedCargo,
+                                    int parkedPulleyDamage,
+                                    ItemStack sourcePulleyStack,
+                                    boolean fromOffhand,
+                                    int originMainSlot,
+                                    int carriedCargoType,
+                                    ItemStack carriedDisplayStack,
+                                    ItemStack[] carriedChestItems,
+                                    boolean carriedOnRear,
+                                    boolean riderOnRear) {
+        return startRide(
+            world, player,
+            startBX, startBY, startBZ,
+            endBX, endBY, endBZ,
+            slotA, slotB, tension,
+            initialProgress, usingPulley, reinforced, doubleCarrier, fromParkedCargo, parkedPulleyDamage,
+            sourcePulleyStack, fromOffhand, originMainSlot,
+            carriedCargoType, carriedDisplayStack, carriedChestItems, carriedOnRear, riderOnRear, false
+        );
+    }
+
+    public static boolean startRide(World world, Player player,
+                                    int startBX, int startBY, int startBZ,
+                                    int endBX, int endBY, int endBZ,
+                                    int slotA, int slotB, int tension,
+                                    double initialProgress, boolean usingPulley,
+                                    boolean reinforced, boolean doubleCarrier, boolean fromParkedCargo,
+                                    int parkedPulleyDamage,
+                                    ItemStack sourcePulleyStack,
+                                    boolean fromOffhand,
+                                    int originMainSlot,
+                                    int carriedCargoType,
+                                    ItemStack carriedDisplayStack,
+                                    ItemStack[] carriedChestItems,
+                                    boolean carriedOnRear,
+                                    boolean riderOnRear,
+                                    boolean carried3D) {
         if (world == null || player == null) {
             return false;
         }
@@ -64,6 +197,17 @@ public final class ZiplineRideHelper {
         double initSpeed = usingPulley
             ? (ZiplineConfig.minSpeed * (reinforced ? 1.12 : 1.0))
             : (ZiplineConfig.minSpeed * 0.65);
+
+        ItemStack boundCopy = null;
+        if (usingPulley && !fromParkedCargo && player.gamemode.consumeBlocks() && sourcePulleyStack != null) {
+            boundCopy = sourcePulleyStack.copy();
+            boundCopy.stackSize = 1;
+            sourcePulleyStack.stackSize--;
+            if (sourcePulleyStack.stackSize <= 0) {
+                ZiplineOffhandHelper.clearHandSlot(player, fromOffhand, originMainSlot);
+            }
+        }
+
         EntityZiplineTrolley trolley = new EntityZiplineTrolley(
             world,
             startBX, startBY, startBZ,
@@ -73,13 +217,22 @@ public final class ZiplineRideHelper {
             initSpeed,
             usingPulley,
             reinforced,
+            doubleCarrier,
             fromParkedCargo,
-            parkedPulleyDamage
+            parkedPulleyDamage,
+            boundCopy,
+            fromOffhand,
+            originMainSlot,
+            carriedCargoType,
+            carriedDisplayStack,
+            carriedChestItems,
+            carriedOnRear,
+            riderOnRear,
+            carried3D
         );
         world.entityJoinedWorld(trolley);
         player.startRiding(trolley);
         trolley.positionRider();
-        // Snap initial previous pos once on mount so the first tick interpolates cleanly from the cable start
         player.xo = player.x;
         player.yo = player.y;
         player.zo = player.z;

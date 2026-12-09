@@ -2,6 +2,7 @@ package com.bta.zipline.block;
 
 import com.bta.zipline.ZiplineConfig;
 import com.bta.zipline.ZiplineMath;
+import com.bta.zipline.ZiplineMod;
 import com.mojang.nbt.tags.CompoundTag;
 import com.mojang.nbt.tags.ListTag;
 import net.minecraft.core.block.entity.TileEntity;
@@ -32,6 +33,39 @@ public class TileEntityZiplineAnchor extends TileEntity {
     }
 
     private final List<AnchorLink> links = new ArrayList<>();
+    private int pruneCooldown = 40;
+
+    @Override
+    public void tick() {
+        if (this.worldObj == null || this.worldObj.isClientSide || links.isEmpty()) {
+            return;
+        }
+        if (--this.pruneCooldown > 0) {
+            return;
+        }
+        this.pruneCooldown = 40;
+        boolean removedAny = false;
+        for (int i = links.size() - 1; i >= 0; i--) {
+            AnchorLink link = links.get(i);
+            if (!this.worldObj.isBlockLoaded(link.x, link.y, link.z)) {
+                continue;
+            }
+            if (this.worldObj.getBlockId(link.x, link.y, link.z) != ZiplineMod.ZIPLINE_ANCHOR.id()) {
+                links.remove(i);
+                removedAny = true;
+                continue;
+            }
+            TileEntity partnerTe = this.worldObj.getTileEntity(link.x, link.y, link.z);
+            if (partnerTe instanceof TileEntityZiplineAnchor && !((TileEntityZiplineAnchor) partnerTe).hasLink(this.x, this.y, this.z)) {
+                links.remove(i);
+                removedAny = true;
+            }
+        }
+        if (removedAny) {
+            setChanged();
+            this.worldObj.markBlockNeedsUpdate(this.x, this.y, this.z);
+        }
+    }
 
     public List<AnchorLink> getLinks() {
         return Collections.unmodifiableList(links);
@@ -82,27 +116,35 @@ public class TileEntityZiplineAnchor extends TileEntity {
         if (!usesFourSideSlots() || link == null) {
             return -1;
         }
-        if (link.slot >= 0 && link.slot <= 3 && !isSlotUsedByOther(link.slot, link)) {
-            return link.slot;
+        int usedMask = 0;
+        int[] assigned = new int[links.size()];
+        for (int i = 0; i < links.size(); i++) {
+            assigned[i] = -1;
+            AnchorLink l = links.get(i);
+            if (l.slot >= 0 && l.slot <= 3 && (usedMask & (1 << l.slot)) == 0) {
+                assigned[i] = l.slot;
+                usedMask |= (1 << l.slot);
+            }
         }
         int meta = ZiplineMath.getAnchorMeta(this.worldObj, this.x, this.y, this.z);
-        int pref = ZiplineMath.bestSlotForDirection(meta, link.x - this.x, link.y - this.y, link.z - this.z);
-        for (int offset = 0; offset < 4; offset++) {
-            int candidate = (pref + offset) & 3;
-            if (!isSlotUsedByOther(candidate, link)) {
-                return candidate;
+        for (int i = 0; i < links.size(); i++) {
+            AnchorLink l = links.get(i);
+            if (assigned[i] == -1) {
+                int pref = ZiplineMath.bestSlotForDirection(meta, l.x - this.x, l.y - this.y, l.z - this.z);
+                for (int offset = 0; offset < 4; offset++) {
+                    int candidate = (pref + offset) & 3;
+                    if ((usedMask & (1 << candidate)) == 0) {
+                        assigned[i] = candidate;
+                        usedMask |= (1 << candidate);
+                        break;
+                    }
+                }
+            }
+            if (l == link) {
+                return assigned[i];
             }
         }
         return -1;
-    }
-
-    private boolean isSlotUsedByOther(int slot, AnchorLink ignore) {
-        for (AnchorLink other : links) {
-            if (other != ignore && other.slot == slot) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean isSlotOccupied(int slot) {

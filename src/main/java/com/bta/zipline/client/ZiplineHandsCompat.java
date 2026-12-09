@@ -1,6 +1,7 @@
 package com.bta.zipline.client;
 
 import com.bta.zipline.ZiplineMod;
+import com.bta.zipline.entity.EntityZiplineTrolley;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,8 @@ public final class ZiplineHandsCompat {
     private static boolean lookupAttempted = false;
     private static Method getOffhandMethod = null;
     private static Method getLeftHandOptMethod = null;
+    private static Method getSwapPriorityOptMethod = null;
+    private static Method getUseWhenEmptyOptMethod = null;
 
     private ZiplineHandsCompat() {
     }
@@ -40,11 +43,15 @@ public final class ZiplineHandsCompat {
         try {
             Class<?> optCls = Class.forName("com.sajmonoriginal.betterwithhands.option.BetterWithHandsOptions");
             getLeftHandOptMethod = optCls.getMethod("betterWithHands$getLeftHandMode");
+            getSwapPriorityOptMethod = optCls.getMethod("betterWithHands$getSwapHandPriority");
+            getUseWhenEmptyOptMethod = optCls.getMethod("betterWithHands$getUseOffhandWhenMainEmpty");
         } catch (Throwable ignored) {
             getLeftHandOptMethod = null;
+            getSwapPriorityOptMethod = null;
+            getUseWhenEmptyOptMethod = null;
         }
         if (getOffhandMethod != null) {
-            ZiplineMod.LOGGER.info("Detected Better With Hands: enabled offhand & handedness grip visuals.");
+            ZiplineMod.LOGGER.info("Detected Better With Hands: enabled offhand priority & grip visuals.");
         }
     }
 
@@ -64,9 +71,9 @@ public final class ZiplineHandsCompat {
         }
     }
 
-    public static boolean isLeftHandMode() {
+    private static boolean readClientBoolOption(Method getter) {
         ensureInit();
-        if (getLeftHandOptMethod == null) {
+        if (getter == null) {
             return false;
         }
         try {
@@ -74,7 +81,7 @@ public final class ZiplineHandsCompat {
             if (mc == null || mc.gameSettings == null) {
                 return false;
             }
-            Object opt = getLeftHandOptMethod.invoke(mc.gameSettings);
+            Object opt = getter.invoke(mc.gameSettings);
             if (opt instanceof OptionBoolean) {
                 return ((OptionBoolean) opt).value;
             }
@@ -83,7 +90,30 @@ public final class ZiplineHandsCompat {
         return false;
     }
 
+    public static boolean isLeftHandMode() {
+        return readClientBoolOption(getLeftHandOptMethod);
+    }
+
+    public static boolean isOffhandPrioritizedClient(Player player) {
+        if (player == null || player.inventory == null) {
+            return false;
+        }
+        ItemStack off = getOffhandItem(player);
+        if (off == null || off.stackSize <= 0) {
+            return false;
+        }
+        if (readClientBoolOption(getSwapPriorityOptMethod)) {
+            return true;
+        }
+        ItemStack main = player.getHeldItem();
+        return readClientBoolOption(getUseWhenEmptyOptMethod) && (main == null || main.stackSize <= 0);
+    }
+
     public static GripMode getGripMode(Player player) {
+        return getGripMode(player, null);
+    }
+
+    public static GripMode getGripMode(Player player, EntityZiplineTrolley trolley) {
         if (player == null) {
             return GripMode.BOTH_HANDS;
         }
@@ -91,6 +121,16 @@ public final class ZiplineHandsCompat {
         ItemStack off = getOffhandItem(player);
         boolean mainEmpty = main == null || main.stackSize <= 0;
         boolean offEmpty = off == null || off.stackSize <= 0;
+
+        if (trolley != null && trolley.isUsingPulley() && player.gamemode != null && !player.gamemode.consumeBlocks()) {
+            if (ClientPulleyTracker.isOffhandSuppressed(player)) {
+                offEmpty = true;
+            }
+            if (ClientPulleyTracker.isMainHandSuppressed(player)) {
+                mainEmpty = true;
+            }
+        }
+
         boolean leftHanded = isLeftHandMode();
 
         boolean rightEmpty = leftHanded ? offEmpty : mainEmpty;

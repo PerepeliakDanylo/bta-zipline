@@ -35,9 +35,6 @@ public class TileEntityRendererZiplineAnchor extends TileEntityRenderer<TileEnti
         GL11.glDisable(GL11.GL_CULL_FACE);
 
         boolean lightmapWasEnabled = LightmapHelper.isLightmapEnabled();
-        if (lightmapWasEnabled) {
-            LightmapHelper.setLightmapCoord(LightmapHelper.getLightmapCoord(15, 15));
-        }
 
         double halfWidth = 0.032;
 
@@ -52,7 +49,7 @@ public class TileEntityRendererZiplineAnchor extends TileEntityRenderer<TileEnti
             double odz = z + (oz - te.z) + 0.5;
             double otherDistSq = odx * odx + ody * ody + odz * odz;
             if (world.isBlockLoaded(ox, oy, oz) && otherDistSq <= 4000.0
-                    && comparePos(te.x, te.y, te.z, ox, oy, oz) > 0) {
+                    && ZiplineMath.compareBlockPos(te.x, te.y, te.z, ox, oy, oz) > 0) {
                 continue;
             }
 
@@ -148,12 +145,16 @@ public class TileEntityRendererZiplineAnchor extends TileEntityRenderer<TileEnti
                 double uy = upY * halfWidth;
                 double uz = upZ * halfWidth;
 
-                float light = world.getLightBrightness(
-                    (int) Math.floor((p0x + p1x) * 0.5),
-                    (int) Math.floor((p0y + p1y) * 0.5),
-                    (int) Math.floor((p0z + p1z) * 0.5)
-                );
-                float shade = Math.max(0.18f, light);
+                int segX = (int) Math.floor((p0x + p1x) * 0.5);
+                int segY = (int) Math.floor((p0y + p1y) * 0.5);
+                int segZ = (int) Math.floor((p0z + p1z) * 0.5);
+                float shade;
+                if (lightmapWasEnabled) {
+                    tessellator.setLightmapCoord(world.getLightmapCoord(segX, segY, segZ, 0));
+                    shade = 1.0f;
+                } else {
+                    shade = Math.max(0.18f, world.getLightBrightness(segX, segY, segZ));
+                }
                 float altScale = (i & 1) == 0 ? 1.0f : 0.77f;
                 float r = rBase * altScale * shade;
                 float crG = gBase * altScale * shade;
@@ -197,11 +198,5 @@ public class TileEntityRendererZiplineAnchor extends TileEntityRenderer<TileEnti
         GL11.glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
         GL11.glPopAttrib();
         GL11.glPopMatrix();
-    }
-
-    private static int comparePos(int ax, int ay, int az, int bx, int by, int bz) {
-        if (ax != bx) return Integer.compare(ax, bx);
-        if (ay != by) return Integer.compare(ay, by);
-        return Integer.compare(az, bz);
     }
 }
